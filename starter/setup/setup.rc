@@ -1,0 +1,33 @@
+// Bouwen (met mingw): zet het releasepakket als collegio.zip in deze map, dan:
+//   windres setup.rc -O coff -o setup.res
+//   gcc -O2 -municode -mwindows -o Collegio-Setup.exe setup.c setup.res -s
+#include <winver.h>
+1 ICON "../logo.ico"
+1 24 "setup.manifest"
+101 RCDATA "../../install.ps1"
+102 RCDATA "collegio.zip"   // het releasepakket (zonder .venv), hier neergezet voor het bouwen
+1 VERSIONINFO
+FILEVERSION 0,4,0,0
+PRODUCTVERSION 0,4,0,0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "041304B0"
+    BEGIN
+      VALUE "CompanyName", "Collegio\0"
+      VALUE "FileDescription", "Collegio installeren\0"
+      VALUE "FileVersion", "0.4.0\0"
+      VALUE "InternalName", "Collegio-Setup\0"
+      VALUE "LegalCopyright", "GPL-3.0-or-later, de bijdragers aan Collegio\0"
+      VALUE "OriginalFilename", "Collegio-Setup.exe\0"
+      VALUE "ProductName", "Collegio\0"
+      VALUE "ProductVersion", "0.4.0\0"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0413, 1200
+  END
+END
