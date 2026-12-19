@@ -1,0 +1,25 @@
+COLLEGIO INSTALLEREN (Windows 10/11)
+
+1. Pak deze zip uit naar een vaste plek, bijvoorbeeld Documenten\studiehulp.
+   (Niet in Downloads laten staan en niet in OneDrive.)
+2. Installeer Python 3.12 via de Microsoft Store (zoek op "Python 3.12").
+3. Installeer Claude Desktop (claude.ai/download) en log in.
+4. Dubbelklik op Installeren.bat en wacht tot er "Klaar" staat (5-15 minuten).
+5. Open Collegio via het pictogram op je bureaublad.
+6. Ga naar Instellingen > Koppelingen:
+   - log in bij Canvas en bij Panopto (dat doe je zelf, in het venster dat opengaat);
+   - voeg je vakken toe en koppel ze aan het Canvas-vak en de Panopto-map.
+7. Klik op "Nu ophalen". De eerste keer duurt het lang: alle colleges worden
+   gedownload en uitgeschreven.
+8. Koppel Claude: in Collegio > Instellingen > Koppelingen > Claude Desktop >
+   Koppelen (of dubbelklik Koppel-aan-Claude.bat). Sluit Claude Desktop daarna
+   HELEMAAL af (rechtsonder bij de klok: rechtsklik op het Claude-pictogram >
+   Quit) en start het opnieuw. In een nieuwe chat zie je dan "studiehulp" bij
+   de tools/connectors. Werkt alleen in de Claude Desktop-app, niet in de browser.
+
+Zonder NVIDIA-videokaart werkt alles ook, alleen het uitschrijven van colleges
+gaat langzamer (ongeveer zo lang als het college zelf duurt).
+
+Opnames en uitgeschreven colleges zijn alleen voor eigen gebruik: deel ze niet.
+Bijwerken naar een nieuwere versie: nieuwe bestanden eroverheen zetten en
+Bijwerken.bat dubbelklikken.

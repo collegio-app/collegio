@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "studiehulp"
+version = "0.4.0"
+description = "Collegio: hoorcolleges en slides verwerken tot doorzoekbaar studiemateriaal met bronverwijzingen, met een MCP-server voor Claude."
+license = { text = "GPL-3.0-or-later" }
+requires-python = ">=3.11"
+dependencies = [
+    "faster-whisper>=1.2,<2",
+    "pymupdf>=1.24",
+    "python-pptx>=1.0",
+    "mcp>=2.3,<3",
+    "requests>=2.31",
+    "keyring>=25",
+    "yt-dlp",
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+    "python-multipart>=0.0.9",
+    "markdown>=3.5",
+    "playwright>=1.44",
+    "imageio-ffmpeg>=0.5",
+    "pystray>=0.19",
+    "pillow>=10",
+    "cryptography>=42",
+    "pywebview>=5.3; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+# CUDA-bibliotheken voor de GPU (NVIDIA). Alleen nodig op Windows/Linux met een NVIDIA-kaart.
+gpu = ["nvidia-cublas-cu12", "nvidia-cudnn-cu12>=9,<10"]
+
+[project.scripts]
+studiehulp = "studiehulp.cli:main"
+studiehulp-mcp = "studiehulp.mcp_server:main"
+
+[project.gui-scripts]
+studiehulp-app = "studiehulp.app:main"
+
+[tool.setuptools]
+packages = ["studiehulp"]
+
+[tool.setuptools.package-data]
+studiehulp = ["static/*"]
