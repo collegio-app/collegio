@@ -1,0 +1,19 @@
+{
+  "id": "collegio-app.rechten",
+  "naam": "Rechten",
+  "versie": "1.0.0",
+  "soort": "uitbreiding",
+  "beschrijving": "Voor rechtenstudenten: arresten en ECLI's herkennen, uitspraken opzoeken, het Arrestenduel, praktijkzaken en schrijfregels voor juridische samenvattingen.",
+  "maker": { "naam": "Collegio", "github": "collegio-app" },
+  "collegio": ">=1.2",
+  "rechten": ["netwerk", "claude"],
+  "privacy": { "stuurt_naar": ["data.rechtspraak.nl"] },
+  "markeringen": { "blauw": "Wetsartikel / arrest" },
+  "sjablonen": [
+    {
+      "naam": "Juridische bronnen",
+      "wanneer": "bij alle samenvattingen en uitleg",
+      "tekst": "Verzin geen artikelnummers, arresten of ECLI's. Noem ze alleen als ze in het materiaal voorkomen, met bronverwijzing. Een ECLI kun je controleren met uitspraak(ecli); wat je daar vindt mag je gebruiken, met de link als bron. Haal voor een jurisprudentieoverzicht eerst jurisprudentie_materiaal(vak) op."
+    }
+  ]
+}
