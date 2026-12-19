@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planning · Collegio</title>
+<link rel="icon" href="/favicon.ico?v=3" sizes="any">
+<link rel="icon" href="/logo-256.png?v=3" sizes="256x256" type="image/png">
+<style>
+  @font-face { font-family: "Roboto"; font-weight: 400; font-display: swap; src: url(/fonts/roboto-latin-400-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Roboto"; font-weight: 500 900; font-display: swap; src: url(/fonts/roboto-latin-500-normal.woff2) format("woff2"); }
+  :root {
+    --bg: #f5f6f8; --vlak: #ffffff; --lijn: #e4e7ec; --lijn-sterk: #d0d5dd;
+    --tekst: #101828; --tekst-2: #344054; --zacht: #667085; --zachter: #98a2b3;
+    --accent: #3f51b5; --accent-donker: #303f9f; --accent-licht: #e8eaf6; --accent-rand: #c5cae9;
+    --goed: #0e7a52; --goed-licht: #e5f5ee; --goed-rand: #a6dfc4;
+    --fout: #c4320a; --fout-licht: #fef0ec; --fout-rand: #f7c1b0;
+    --waarsch: #b45309; --waarsch-licht: #fef3e2;
+    --goud: #d97706; --goud-licht: #fff7e6; --paars: #7c3aed; --paars-licht: #f3effe;
+    --r: 16px; --r-klein: 10px;
+    --schaduw: 0 1px 2px rgba(16,24,40,.05), 0 1px 3px rgba(16,24,40,.06);
+    --schaduw-hoog: 0 16px 40px -8px rgba(16,24,40,.22), 0 4px 10px -4px rgba(16,24,40,.08);
+    --ease: cubic-bezier(.2,.8,.2,1);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0f1419; --vlak: #171d25; --lijn: #27313c; --lijn-sterk: #364250; --tekst: #e8ebf0; --tekst-2: #c9d0da; --zacht: #9aa4b2; --zachter: #6b7686;
+      --accent: #6ea0ff; --accent-donker: #8db4ff; --accent-licht: #1b2940; --accent-rand: #2c4266;
+      --goed: #4ade80; --goed-licht: #12291f; --goed-rand: #1f5a3c; --fout: #fb7f5c; --fout-licht: #2c1812; --fout-rand: #6b2d1c;
+      --goud: #fbbf24; --goud-licht: #2b2210; --paars: #a78bfa; --paars-licht: #221b38; --waarsch-licht: #2b2210;
+      --schaduw: 0 1px 2px rgba(0,0,0,.4); --schaduw-hoog: 0 16px 40px -8px rgba(0,0,0,.6); }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body { font: 15px/1.55 Roboto, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: var(--tekst); background: var(--bg); -webkit-font-smoothing: antialiased; }
+  button, input, select { font: inherit; color: inherit; }
+  [hidden] { display: none !important; }
+  svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 28px 28px 80px; }
+  h1 { font-size: 26px; letter-spacing: -.4px; margin: 0; }
+  h2 { font-size: 15px; margin: 0 0 12px; letter-spacing: -.1px; }
+  .zacht { color: var(--zacht); }
+  .kaart { background: var(--vlak); border: 1px solid var(--lijn); border-radius: var(--r); box-shadow: var(--schaduw); }
+  .knop { all: unset; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 18px; border-radius: 11px;
+    background: var(--accent); color: #fff; font-weight: 600; transition: transform .12s, background .15s, box-shadow .15s; box-shadow: 0 1px 2px rgba(37,99,235,.3); }
+  .knop:hover { background: var(--accent-donker); }
+  .knop:active { transform: scale(.97); }
+  .knop.tweede { background: var(--vlak); color: var(--tekst); border: 1px solid var(--lijn-sterk); box-shadow: var(--schaduw); }
+  .knop.tweede:hover { background: var(--bg); }
+  .knop.stil { background: transparent; color: var(--zacht); box-shadow: none; padding: 8px 12px; }
+  .knop.stil:hover { color: var(--tekst); background: var(--accent-licht); }
+  .kop { display: flex; align-items: flex-end; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+  .kop .titel { flex: 1; min-width: 240px; }
+  .kop p { margin: 4px 0 0; color: var(--zacht); }
+  .tellers { display: flex; gap: 10px; flex-wrap: wrap; }
+  .aftel { padding: 10px 16px; border-radius: 12px; background: var(--vlak); border: 1px solid var(--lijn); box-shadow: var(--schaduw); text-align: center; min-width: 110px; }
+  .aftel b { font-size: 22px; display: block; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .aftel span { font-size: 12px; color: var(--zacht); }
+  .aftel.dicht b { color: var(--fout); }
+  .vakstand { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .vakstand .kaart { padding: 14px 18px; }
+  .vakstand .r { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .balk { height: 8px; background: var(--lijn); border-radius: 99px; overflow: hidden; margin: 9px 0 6px; }
+  .balk i { display: block; height: 100%; border-radius: 99px; background: var(--kleur, var(--accent)); transition: width .5s var(--ease); }
+  .vakstand small { color: var(--zacht); font-size: 12.5px; }
+  .achter { color: var(--fout); font-weight: 600; }
+  .melding { display: flex; gap: 12px; align-items: center; padding: 12px 16px; border-radius: 12px; background: var(--fout-licht); border: 1px solid var(--fout-rand); margin-bottom: 16px; flex-wrap: wrap; }
+  .melding .t { flex: 1; min-width: 220px; }
+  .balkje { display: flex; gap: 8px; align-items: center; margin: 4px 0 14px; flex-wrap: wrap; }
+  .schakel { display: inline-flex; background: var(--vlak); border: 1px solid var(--lijn); border-radius: 10px; padding: 3px; }
+  .schakel button { all: unset; cursor: pointer; padding: 6px 13px; border-radius: 8px; font-size: 13.5px; color: var(--zacht); font-weight: 550; }
+  .schakel button.aan { background: var(--accent-licht); color: var(--accent); }
+  .week { margin-bottom: 14px; overflow: hidden; }
+  .week > summary { list-style: none; cursor: pointer; padding: 14px 18px; display: flex; gap: 12px; align-items: center; }
+  .week > summary::-webkit-details-marker { display: none; }
+  .week > summary .wt { flex: 1; min-width: 0; }
+  .week > summary b { font-size: 16px; }
+  .week > summary small { display: block; color: var(--zacht); font-size: 12.5px; }
+  .week.nu { border-color: var(--accent-rand); box-shadow: 0 0 0 3px var(--accent-licht), var(--schaduw); }
+  .week .mini { width: 120px; }
+  .week .mini .balk { margin: 0 0 3px; height: 6px; }
+  .week .mini small { font-size: 11.5px; color: var(--zacht); text-align: right; display: block; }
+  .pijl { transition: transform .2s; color: var(--zachter); }
+  .week[open] .pijl { transform: rotate(90deg); }
+  .kolommen { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); border-top: 1px solid var(--lijn); }
+  .kolom { padding: 12px 14px 16px; border-left: 1px solid var(--lijn); min-width: 0; }
+  .kolom:first-child { border-left: 0; }
+  .kolom h3 { font-size: 13px; margin: 2px 4px 8px; display: flex; gap: 8px; align-items: center; color: var(--tekst-2); }
+  .kolom h3 .stip, .dagkop .stip { width: 9px; height: 9px; border-radius: 50%; background: var(--kleur); flex: none; }
+  .kolom h3 span.u { margin-left: auto; font-weight: 500; color: var(--zacht); font-size: 12px; }
+  .taak { display: grid; grid-template-columns: 22px 1fr; gap: 3px 10px; padding: 9px 8px; border-radius: 10px; align-items: start; position: relative; }
+  .taak:hover { background: var(--bg); }
+  .taak input[type=checkbox] { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--goed); cursor: pointer; }
+  .taak .tt { font-size: 14px; font-weight: 550; line-height: 1.4; }
+  .taak .dt { grid-column: 2; font-size: 12.5px; color: var(--zacht); white-space: pre-wrap; line-height: 1.45; }
+  .taak .meta { grid-column: 2; display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--zacht); white-space: nowrap; }
+  .taak.klaar .tt { text-decoration: line-through; color: var(--zacht); }
+  .taak.klaar .dt { display: none; }
+  .taak.laat .tt { color: var(--fout); }
+  .taak.vandaag { background: var(--accent-licht); }
+  .taak.speciaal .tt { color: var(--paars); }
+  .taak.tentamen { background: var(--fout-licht); }
+  .taak.tentamen .tt { color: var(--fout); font-weight: 700; }
+  .dagpil { font-size: 11.5px; font-weight: 650; padding: 1px 7px; border-radius: 99px; background: var(--bg); border: 1px solid var(--lijn); color: var(--tekst-2); }
+  .taak.vandaag .dagpil { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .menu { all: unset; cursor: pointer; color: var(--zachter); padding: 0 4px; border-radius: 6px; font-weight: 700; letter-spacing: 1px; }
+  .menu:hover { color: var(--tekst); background: var(--lijn); }
+  .pop { position: absolute; right: 6px; top: 30px; z-index: 20; background: var(--vlak); border: 1px solid var(--lijn); border-radius: 12px; box-shadow: var(--schaduw-hoog); padding: 6px; min-width: 210px; }
+  .pop button, .pop label { all: unset; display: flex; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 13.5px; width: calc(100% - 20px); }
+  .pop button:hover { background: var(--bg); }
+  .pop input[type=date] { border: 1px solid var(--lijn-sterk); border-radius: 7px; padding: 3px 6px; background: var(--bg); }
+  .pop .rood { color: var(--fout); }
+  .dag { margin-bottom: 12px; padding: 6px 8px 8px; }
+  .dagkop { display: flex; gap: 10px; align-items: baseline; padding: 8px 8px 4px; }
+  .dagkop b { font-size: 15px; } .dagkop small { color: var(--zacht); }
+  .dag.nu { border-color: var(--accent-rand); box-shadow: 0 0 0 3px var(--accent-licht), var(--schaduw); }
+  .dag .vakje { font-size: 11.5px; font-weight: 650; color: var(--kleur); }
+  .voet { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 26px; align-items: center; }
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: #101828; color: #fff; padding: 11px 16px; border-radius: 12px; box-shadow: var(--schaduw-hoog); display: flex; gap: 14px; align-items: center; z-index: 60; font-size: 14px; }
+  .toast button { all: unset; cursor: pointer; color: #9cc0ff; font-weight: 650; }
+  .leeg { padding: 50px 30px; text-align: center; }
+  .reserves { font-size: 13px; color: var(--zacht); margin-top: 10px; }
+  .reserves button { all: unset; cursor: pointer; color: var(--accent); }
+  @media (max-width: 820px) { .kolommen { grid-template-columns: 1fr; } .kolom { border-left: 0; border-top: 1px solid var(--lijn); } .wrap { padding: 18px 14px 60px; } }
+</style>
+<link rel="stylesheet" href="/thema.css" id="themaCss">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-claude" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/></symbol>
+  <symbol id="i-kal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-pijl" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-terug" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></symbol>
+</svg>
+<div class="wrap" id="app"><div class="leeg zacht">Planning laden…</div></div>
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ico = n => `<svg class="i"><use href="#i-${n}"/></svg>`;
+async function api(url, body) {
+  const r = await fetch(url, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.statusText);
+  return r.json();
+}
+const KLEUREN = { "Strafrecht": "#c4320a", "Staats-bestuursrecht": "#2563eb", "Inleiding privaatrecht": "#0e7a52", "Inleiding rechtswetenschappen": "#7c3aed" };
+const kleur = v => KLEUREN[v] || (v ? `hsl(${[...v].reduce((a, c) => a + c.charCodeAt(0), 0) % 360} 60% 45%)` : "#667085");
+const DAGEN = ["zo", "ma", "di", "wo", "do", "vr", "za"];
+const MAANDEN = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"];
+const dt = s => new Date(s + "T12:00:00");
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const maandag = s => { const d = dt(s); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d); };
+const kort = s => { const d = dt(s); return `${DAGEN[d.getDay()]} ${d.getDate()}`; };
+const lang = s => { const d = dt(s); return `${["zondag", "maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag"][d.getDay()]} ${d.getDate()} ${MAANDEN[d.getMonth()]}`; };
+const uren = m => { const h = Math.floor(m / 60), r = m % 60; return h ? `${h}u${r ? String(r).padStart(2, "0") : ""}` : `${r} min`; };
+let D = null, WEERGAVE = "college", OPEN = new Set();
+try { WEERGAVE = localStorage.getItem("planweergave2") || "college"; } catch {}
+
+let ROOSTER = {};
+async function laad() { [D, ROOSTER] = await Promise.all([api("/api/planning"), api("/api/rooster").catch(() => ({}))]); teken(); }
+
+function teken() {
+  const T = D.taken, v = D.vandaag;
+  if (!T.length) {
+    $("#app").innerHTML = `<div class="kop"><div class="titel"><h1>Studieplanning</h1></div></div>
+      <div class="kaart leeg"><b>Nog geen planning</b><p class="zacht">Laat Claude er een maken uit je syllabi, met jouw werk- en vrije dagen.</p>
+      <button class="knop" data-a="claude">${ico("claude")}Laat Claude een planning maken</button>
+      ${D.verwijderd ? `<p><button class="knop tweede" data-a="herstel">${ico("terug")}${D.verwijderd} verwijderde taken terugzetten</button></p>` : ""}${reservesHtml()}</div>`;
+    return;
+  }
+  const tent = T.filter(t => t.soort === "tentamen");
+  const dagenTot = s => Math.round((dt(s) - dt(v)) / 864e5);
+  const laat = T.filter(t => !t.klaar && t.datum < v && !["college", "tentamen", "vrij"].includes(t.soort));
+  const vakken = Object.keys(D.per_vak).filter(x => x !== "Algemeen");
+  $("#app").innerHTML = `
+    <div class="kop"><div class="titel"><h1>Studieplanning</h1><p>${lang(v).replace(/^./, c => c.toUpperCase())}</p></div>
+      <div class="tellers">${tent.filter(t => t.datum >= v).map(t => `<div class="aftel ${dagenTot(t.datum) <= 7 ? "dicht" : ""}"><b>${dagenTot(t.datum)}</b><span>dagen tot ${esc(t.vak || t.titel)}</span></div>`).join("")}</div></div>
+    <div class="vakstand">${vakken.map(n => { const s = D.per_vak[n], p = s.minuten ? Math.round(s.klaar_minuten / s.minuten * 100) : 0;
+      return `<div class="kaart" style="--kleur:${kleur(n)}"><div class="r"><b>${esc(n)}</b><span>${p}%</span></div><div class="balk"><i style="width:${p}%"></i></div>
+        <small>${s.klaar} van ${s.taken} taken · nog ${uren(s.minuten - s.klaar_minuten)}${s.achter ? ` · <span class="achter">${s.achter} achterstallig</span>` : ""}</small></div>`; }).join("")}</div>
+    ${laat.length ? `<div class="melding"><div class="t"><b>${laat.length} ${laat.length === 1 ? "taak ligt" : "taken liggen"} achter</b> (samen ${uren(laat.reduce((a, t) => a + t.minuten, 0))}). Zet ze op vandaag, of laat Claude de rest van de planning eromheen herverdelen.</div>
+      <button class="knop tweede" data-a="inhalen">Naar vandaag</button><button class="knop tweede" data-a="claudeHer">${ico("claude")}Laat Claude herverdelen</button></div>` : ""}
+    <div class="balkje"><div class="schakel"><button class="${WEERGAVE === "college" ? "aan" : ""}" data-w="college">Per college</button><button class="${WEERGAVE === "week" ? "aan" : ""}" data-w="week">Per week en vak</button><button class="${WEERGAVE === "dag" ? "aan" : ""}" data-w="dag">Per dag</button></div>
+      <span style="flex:1"></span><button class="knop stil" data-a="naarnu">Naar deze week</button></div>
+    <div id="lijst">${WEERGAVE === "college" ? perCollege(T, v) : WEERGAVE === "week" ? perWeek(T, v) : perDag(T, v)}</div>
+    <div class="kaart" style="padding:16px 20px;margin-top:22px"><b>Rooster (MyTimetable)</b>
+      <p class="zacht" style="margin:4px 0 10px;font-size:13.5px">${ROOSTER.url ? `Gekoppeld${ROOSTER.laatst ? ", bijgewerkt " + esc(ROOSTER.laatst.replace("T", " ").slice(0, 16)) : ""}. Colleges en tentamens komen uit je EUR-rooster en worden bij elke ophaalronde bijgewerkt (tijd en zaal).`
+        : "Plak hier je agendalink uit MyTimetable (timetables.eur.nl › Koppel agenda / Connect to calendar). Dan komen colleges en tentamens met tijd en zaal uit je rooster in de planning."}</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="roosterUrl" placeholder="https://timetables.eur.nl/ical?…" value="${esc(ROOSTER.url || "")}" style="flex:1;min-width:260px;padding:8px 10px;border-radius:9px;border:1px solid var(--lijn-sterk);font:inherit;font-size:13.5px">
+        <button class="knop" data-a="rooster">${ROOSTER.url ? "Nu bijwerken" : "Koppelen"}</button>${ROOSTER.url ? `<button class="knop stil" data-a="roosterweg">Ontkoppelen</button>` : ""}</div></div>
+    <div class="voet"><a class="knop tweede" href="/api/planning/agenda.ics" download>${ico("kal")}Zet in je agenda (.ics)</a>
+      <button class="knop tweede" data-a="claude">${ico("claude")}Laat Claude de planning aanpassen</button>
+      ${D.verwijderd ? `<button class="knop stil" data-a="herstel">${ico("terug")}${D.verwijderd} verwijderde taken terugzetten</button>` : ""}</div>
+    ${reservesHtml()}`;
+}
+function reservesHtml() {
+  return D.reserves.length ? `<div class="reserves">Reservekopieën: ${D.reserves.map(r => `<button data-reserve="${r.id}" title="${esc(r.reden)}">${esc(r.tijd.replace("T", " ").slice(0, 16))}</button>`).join(" · ")}</div>` : "";
+}
+function taakHtml(t, v, metVak = false) {
+  const cls = [t.klaar && "klaar", !t.klaar && t.datum < v && !["college", "tentamen", "vrij"].includes(t.soort) && "laat", t.datum === v && "vandaag",
+    ["college", "vrij"].includes(t.soort) && "speciaal", t.soort === "tentamen" && "tentamen"].filter(Boolean).join(" ");
+  return `<div class="taak ${cls}" data-id="${t.id}">
+    <input type="checkbox" ${t.klaar ? "checked" : ""} data-vink="${t.id}" title="Afvinken">
+    <div class="tt">${metVak && t.vak ? `<span class="vakje" style="--kleur:${kleur(t.vak)}">${esc(t.vak)} · </span>` : ""}${esc(t.titel)}</div>
+    <div class="meta">${WEERGAVE !== "dag" ? `<span class="dagpil">${kort(t.datum)}</span>` : ""}${t.tijd ? esc(t.tijd) + " · " : ""}${t.minuten ? uren(t.minuten) : ""}<span style="flex:1"></span><button class="menu" data-menu="${t.id}" title="Meer">···</button></div>
+    ${t.details ? `<div class="dt">${esc(t.details)}</div>` : ""}</div>`;
+}
+function perWeek(T, v) {
+  const weken = new Map();
+  for (const t of T) { const m = maandag(t.datum); if (!weken.has(m)) weken.set(m, []); weken.get(m).push(t); }
+  const nu = maandag(v);
+  return [...weken].map(([m, ts]) => {
+    const zo = dt(m); zo.setDate(zo.getDate() + 6);
+    const mdt = dt(m), titel = mdt.getMonth() === zo.getMonth() ? `${mdt.getDate()} – ${zo.getDate()} ${MAANDEN[zo.getMonth()]}` : `${mdt.getDate()} ${MAANDEN[mdt.getMonth()]} – ${zo.getDate()} ${MAANDEN[zo.getMonth()]}`;
+    const tel = ts.filter(t => !["college", "tentamen", "vrij"].includes(t.soort)), min = tel.reduce((a, t) => a + t.minuten, 0), klaar = tel.filter(t => t.klaar).reduce((a, t) => a + t.minuten, 0);
+    const ow = [...new Set(ts.filter(t => t.soort === "college").map(t => t.onderwijsweek).filter(Boolean))];
+    const groepen = {}; for (const t of ts) (groepen[t.vak || "Algemeen"] ||= []).push(t);
+    const namen = Object.keys(groepen).sort((a, b) => (a === "Algemeen") - (b === "Algemeen") || a.localeCompare(b));
+    const open = OPEN.has(m) || (m >= nu && m <= iso(new Date(dt(nu).getTime() + 7 * 864e5))) || (m < nu && tel.some(t => !t.klaar));
+    return `<details class="kaart week ${m === nu ? "nu" : ""}" data-week="${m}" ${open ? "open" : ""}>
+      <summary><span class="pijl">${ico("pijl")}</span><div class="wt"><b>${titel}</b><small>${ow.length ? `Onderwijsweek ${ow.join(" en ")}` : ts.some(t => t.soort === "tentamen") ? "Tentamens" : "Geen colleges"}${m === nu ? " · deze week" : ""}${ts.some(t => t.soort === "vrij") && !min ? " · vakantie" : ""}</small></div>
+        ${min ? `<div class="mini"><div class="balk"><i style="width:${Math.round(klaar / min * 100)}%"></i></div><small>${uren(klaar)} / ${uren(min)}</small></div>` : ""}</summary>
+      <div class="kolommen" style="--n:${namen.length}">${namen.map(n => { const g = groepen[n], gm = g.filter(t => !["college", "tentamen", "vrij"].includes(t.soort)).reduce((a, t) => a + t.minuten, 0);
+        return `<div class="kolom" style="--kleur:${kleur(n === "Algemeen" ? "" : n)}"><h3><span class="stip"></span>${esc(n)}${gm ? `<span class="u">${uren(gm)}</span>` : ""}</h3>${g.map(t => taakHtml(t, v)).join("")}</div>`; }).join("")}</div>
+    </details>`;
+  }).join("");
+}
+function perCollege(T, v) {
+  const groepen = new Map();
+  for (const t of T) { const w = t.vak && t.onderwijsweek ? t.onderwijsweek : 0; if (!groepen.has(w)) groepen.set(w, []); groepen.get(w).push(t); }
+  const weken = [...groepen.keys()].sort((a, b) => (a || 99) - (b || 99));
+  return weken.map(w => {
+    const ts = groepen.get(w), per = {};
+    for (const t of ts) (per[t.vak || "Algemeen"] ||= []).push(t);
+    const namen = Object.keys(per).sort((a, b) => (a === "Algemeen") - (b === "Algemeen") || a.localeCompare(b));
+    const tel = ts.filter(t => !["college", "tentamen", "vrij"].includes(t.soort)), min = tel.reduce((a, t) => a + t.minuten, 0), klaar = tel.filter(t => t.klaar).reduce((a, t) => a + t.minuten, 0);
+    const colleges = ts.filter(t => t.soort === "college" && t.titel.startsWith("College"));
+    const nu = colleges.some(c => c.datum >= v) && !colleges.some(c => c.datum < v);
+    const titel = w === 0 ? "Overig" : w === 9 ? "Tentamenvoorbereiding" : `Week ${w}`;
+    const sub = w === 0 ? "Vakantie, buffer en losse taken" : w === 9 ? "Na de laatste colleges" : colleges.length ? `Colleges op ${lang(colleges[0].datum)}${colleges[0].datum < v ? " (geweest)" : ""}` : "";
+    const open = OPEN.has("c" + w) || tel.some(t => !t.klaar) && w !== 0;
+    return `<details class="kaart week ${nu ? "nu" : ""}" data-week="c${w}" ${open ? "open" : ""}>
+      <summary><span class="pijl">${ico("pijl")}</span><div class="wt"><b>${titel}</b><small>${esc(sub)}</small></div>
+        ${min ? `<div class="mini"><div class="balk"><i style="width:${Math.round(klaar / min * 100)}%"></i></div><small>${uren(klaar)} / ${uren(min)}</small></div>` : ""}</summary>
+      <div class="kolommen" style="--n:${namen.length}">${namen.map(n => { const g = per[n], col = g.find(t => t.soort === "college" && t.titel.startsWith("College"));
+        const rest = g.filter(t => t !== col);
+        return `<div class="kolom" style="--kleur:${kleur(n === "Algemeen" ? "" : n)}"><h3><span class="stip"></span>${esc(n)}</h3>
+          ${col ? `<div class="zacht" style="font-size:12.5px;margin:-4px 4px 8px">${esc(col.titel.replace(/^College \d+: /, ""))}${col.datum < v ? "" : ` · vr ${dt(col.datum).getDate()} ${MAANDEN[dt(col.datum).getMonth()]}`}</div>` : ""}
+          ${rest.map(t => taakHtml(t, v)).join("")}
+          ${col && col.datum >= v ? taakHtml(col, v) : ""}</div>`; }).join("")}</div>
+    </details>`;
+  }).join("");
+}
+function perDag(T, v) {
+  const dagen = new Map();
+  for (const t of T) { if (!dagen.has(t.datum)) dagen.set(t.datum, []); dagen.get(t.datum).push(t); }
+  return [...dagen].map(([d, ts]) => { const m = ts.filter(t => !["college", "tentamen", "vrij"].includes(t.soort)).reduce((a, t) => a + t.minuten, 0);
+    return `<div class="kaart dag ${d === v ? "nu" : ""}" data-dag="${d}"><div class="dagkop"><b>${lang(d).replace(/^./, c => c.toUpperCase())}</b><small>${m ? uren(m) : ""}${d === v ? " · vandaag" : ""}</small></div>
+      ${ts.map(t => taakHtml(t, v, true)).join("")}</div>`; }).join("");
+}
+function toast(html, ongedaan) {
+  $(".toast")?.remove();
+  const el = document.createElement("div"); el.className = "toast"; el.innerHTML = `<span>${html}</span>${ongedaan ? "<button>Ongedaan maken</button>" : ""}`;
+  document.body.append(el);
+  if (ongedaan) el.querySelector("button").onclick = async () => { el.remove(); await ongedaan(); };
+  setTimeout(() => el.remove(), 6000);
+}
+async function naarClaude(tekst) {
+  try { await navigator.clipboard.writeText(tekst); } catch { prompt("Kopieer deze opdracht voor Claude:", tekst); }
+  const r = await api("/api/claude/open", {}).catch(() => ({ ok: false }));
+  toast(r.ok ? "Opdracht gekopieerd en Claude geopend. Plak met Ctrl+V." : "Opdracht gekopieerd. Open Claude Desktop en plak met Ctrl+V.");
+}
+async function werkBij(id, velden) {
+  const t = await api(`/api/planning/taak/${id}`, velden);
+  const i = D.taken.findIndex(x => x.id === id);
+  if (velden.verwijderd) D.taken.splice(i, 1); else if (i >= 0) D.taken[i] = t; else D.taken.push(t);
+  D.taken.sort((a, b) => a.datum.localeCompare(b.datum) || a.volgorde - b.volgorde || a.id - b.id);
+  await laadStand();
+}
+async function laadStand() { const n = await api("/api/planning"); D.per_vak = n.per_vak; D.verwijderd = n.verwijderd; D.reserves = n.reserves; if (velden_teken) teken(); }
+let velden_teken = true;
+
+document.addEventListener("change", async e => {
+  const id = +e.target.dataset.vink; if (!id) return;
+  velden_teken = false;
+  const aan = e.target.checked;
+  e.target.closest(".taak").classList.toggle("klaar", aan);
+  await werkBij(id, { klaar: aan }); velden_teken = true; teken();
+});
+document.addEventListener("click", async e => {
+  const w = e.target.closest("[data-w]");
+  if (w) { WEERGAVE = w.dataset.w; try { localStorage.setItem("planweergave2", WEERGAVE); } catch {} return teken(); }
+  const menu = e.target.closest("[data-menu]");
+  if (menu) {
+    e.preventDefault(); const open = $(".pop"); open?.remove(); if (open && open.dataset.id === menu.dataset.menu) return;
+    const t = D.taken.find(x => x.id === +menu.dataset.menu);
+    const p = document.createElement("div"); p.className = "pop"; p.dataset.id = t.id;
+    const morgen = new Date(dt(D.vandaag).getTime() + 864e5);
+    p.innerHTML = `<button data-p="vandaag">Naar vandaag</button><button data-p="morgen">Naar morgen</button>
+      <label>Naar <input type="date" value="${t.datum}" data-p="datum"></label><button data-p="weg" class="rood">Verwijderen</button>`;
+    p.addEventListener("click", async ev => { ev.stopPropagation(); const k = ev.target.dataset.p; if (!k || k === "datum") return; p.remove();
+      if (k === "vandaag") { await werkBij(t.id, { datum: D.vandaag }); toast("Verplaatst naar vandaag."); }
+      if (k === "morgen") { await werkBij(t.id, { datum: iso(morgen) }); toast("Verplaatst naar morgen."); }
+      if (k === "weg") { const oud = { ...t }; await werkBij(t.id, { verwijderd: true }); toast(`“${esc(t.titel)}” verwijderd.`, async () => { await werkBij(oud.id, { verwijderd: false }); }); } });
+    p.querySelector("input").addEventListener("change", async ev => { p.remove(); await werkBij(t.id, { datum: ev.target.value }); toast(`Verplaatst naar ${lang(ev.target.value)}.`); });
+    menu.closest(".taak").append(p); return;
+  }
+  if (!e.target.closest(".pop")) $(".pop")?.remove();
+  const a = e.target.closest("[data-a]")?.dataset.a;
+  if (a === "naarnu") { const el = $(".week.nu, .dag.nu"); if (el) { el.open = true; el.scrollIntoView({ behavior: "smooth", block: "start" }); } return; }
+  if (a === "inhalen") { if (!confirm("Alle achterstallige taken op vandaag zetten? (Er wordt eerst een reservekopie gemaakt.)")) return;
+    const r = await api("/api/planning/inhalen", { datum: D.vandaag }); toast(`${r.verplaatst} taken naar vandaag verplaatst.`); return laad(); }
+  if (a === "rooster" || a === "roosterweg") {
+    const url = a === "roosterweg" ? "" : $("#roosterUrl").value.trim();
+    if (a === "rooster" && !url) return toast("Plak eerst de agendalink uit MyTimetable.");
+    if (a === "roosterweg" && !confirm("Koppeling met MyTimetable verwijderen? De roosteritems verdwijnen uit je planning.")) return;
+    toast("Rooster ophalen…");
+    try { const r = await api("/api/rooster", { url }); toast(esc(r.melding)); } catch (err) { toast(esc(err.message)); }
+    return laad();
+  }
+  if (a === "herstel") { const r = await api("/api/planning/herstel", {}); toast(esc(r.melding)); return laad(); }
+  if (a === "claude") return naarClaude("Bekijk mijn studieplanning met lees_planning en pas hem aan. Wat ik wil veranderen: ");
+  if (a === "claudeHer") return naarClaude(`Ik loop achter met mijn studieplanning. Lees hem met lees_planning (vandaag is ${D.vandaag}) en verdeel de achterstallige en resterende taken opnieuw tot aan de tentamens, rekening houdend met mijn vaste tijden: ma–wo werk tot 16:00 (alleen de avond), donderdag vrij voor studie, vrijdag colleges, zaterdag en zondag beschikbaar. Zet de nieuwe planning met sla_planning_op(vervang=true) en neem taken die al af zijn ongewijzigd over (met klaar).`);
+  const res = e.target.closest("[data-reserve]");
+  if (res) { if (!confirm("Deze reservekopie terugzetten? De huidige planning wordt eerst zelf als reservekopie bewaard.")) return;
+    const r = await api("/api/planning/herstel", { reserve: +res.dataset.reserve }); toast(esc(r.melding)); return laad(); }
+});
+document.addEventListener("toggle", e => { const m = e.target.dataset?.week; if (m) e.target.open ? OPEN.add(m) : OPEN.delete(m); }, true);
+laad().catch(e => { $("#app").innerHTML = `<div class="kaart leeg"><b>Planning laden mislukt</b><p class="zacht">${esc(e.message)}</p></div>`; });
+</script>
+</body>
+</html>
