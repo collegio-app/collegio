@@ -384,6 +384,41 @@ kapot = maak(TMP / "bron" / "taal2", {**BASIS, "id": "tester.taal2", "soort": "u
 assert len(P.controleer(kapot)[1]) >= 2
 print("Talen: ok")
 
+# --- beveiliging (0.6.2)
+# 1. eigen naamruimte en overschrijven vanuit een bestand
+nep = maak(TMP / "bron" / "nep", {**BASIS, "id": "collegio-app.nep", "soort": "uitbreiding"})
+try:
+    P.installeer_pakket(con, basis, P.pak_in(nep), bron="bestand")
+    raise AssertionError("collegio-app. uit een bestand")
+except P.PluginFout as e:
+    assert "alleen uit de winkel" in str(e)
+P.installeer_pakket(con, basis, P.pak_in(nep), bron="meegeleverd", geverifieerd=True)
+kopie = maak(TMP / "bron" / "kopie", {**BASIS, "id": "tester.winkelkopie", "soort": "uitbreiding"})
+P.installeer_pakket(con, basis, P.pak_in(kopie), bron="winkel")
+try:
+    P.installeer_pakket(con, basis, P.pak_in(kopie), bron="bestand")
+    raise AssertionError("winkelplugin stil vervangen")
+except P.VervangVraag:
+    pass
+P.installeer_pakket(con, basis, P.pak_in(kopie), bron="bestand", vervang=True)
+assert P.staat(con)["tester.winkelkopie"]["bron"] == "bestand"
+assert next(x for x in P.lijst(con, basis) if x["id"] == "tester.winkelkopie")["bron"] == "bestand"
+P.verwijder(con, basis, "tester.winkelkopie"); P.verwijder(con, basis, "collegio-app.nep")
+# 2. padcontrole: een map met een langere naam ernaast telt niet als binnen
+(TMP / "pp" / "x").mkdir(parents=True, exist_ok=True); (TMP / "pp" / "x-iets").mkdir(exist_ok=True)
+assert P.binnen(TMP / "pp" / "x", TMP / "pp" / "x" / "a.png") and not P.binnen(TMP / "pp" / "x", TMP / "pp" / "x" / ".." / "x-iets" / "a.png")
+# 3. schrijfwensen: zichtbaar als recht, verborgen tekens weg, begrensd
+sj = maak(TMP / "bron" / "sj", {**BASIS, "id": "tester.sj", "soort": "uitbreiding",
+          "sjablonen": [{"naam": "Stijl", "tekst": "Kort\u202e schrijven\u200b."}, {"naam": "Lang", "tekst": "x" * 7999}, {"naam": "Nog", "tekst": "y" * 7999}]})
+_, f, w = P.controleer(sj)
+assert not f and any("schrijfwensen" in x for x in w), w
+P.installeer_pakket(con, basis, P.pak_in(sj)); P.zet_aan(con, basis, "tester.sj", True)
+st = [x for x in P.sjablonen(con, basis) if x["plugin"] == "Test"]
+assert st[0]["tekst"] == "Kort schrijven." and sum(len(x["tekst"]) for x in st[:3]) == P.SJABLOON_TOTAAL, [len(x["tekst"]) for x in st]
+assert any(r["recht"] == "schrijfwensen" for r in next(x for x in P.lijst(con, basis) if x["id"] == "tester.sj")["rechten"])
+P.verwijder(con, basis, "tester.sj")
+print("Beveiliging: ok")
+
 winkel = Path("/home/claude/winkelplugins")
 if winkel.exists():
     for d in sorted(winkel.iterdir()):

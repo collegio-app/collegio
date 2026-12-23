@@ -180,6 +180,13 @@ def test_alles():
     assert gewoon["begeleiding"] is None
     print("Begeleid oefenen: ok")
 
+    # Opmaak uit samenvattingen: geen scripts of javascript:-links, wel gewone opmaak
+    from studiehulp.veilig import schoon_html
+    assert schoon_html('<p>x<img src=a onerror="fetch(1)"><script>1</script></p>') == '<p>x<img src="a"></p>'
+    assert "javascript" not in schoon_html('<a href=" java\tscript:alert(1)">x</a>')
+    assert schoon_html('<blockquote class="tip"><p><strong>Tip</strong></p></blockquote>') == '<blockquote class="tip"><p><strong>Tip</strong></p></blockquote>'
+    print("Veilige opmaak: ok")
+
     # Dubbel bestand wordt herkend
     (cfg.inbox / "Verbintenissenrecht").mkdir(exist_ok=True)
     import shutil
