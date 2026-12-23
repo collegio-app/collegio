@@ -1,0 +1,13 @@
+# Alleen voor de maker: nooit in de openbare repo
+Beheer.bat
+beheer.py
+beheer/
+*.pem
+geheime-sleutel*
+Dev-sleutel*.txt
+
+# Lokaal
+.venv/
+__pycache__/
+*.pyc
+ontwikkeling/
