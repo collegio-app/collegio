@@ -152,6 +152,48 @@
   .zelf .knop.f { background: var(--fout); } .zelf .knop.h { background: var(--waarsch); } .zelf .knop.g { background: var(--goed); }
   .modelantwoord { margin-top: 18px; padding: 16px 18px; border-left: 4px solid var(--goed); background: var(--goed-licht); border-radius: 0 12px 12px 0; white-space: pre-wrap; animation: in .3s var(--ease); }
 
+  /* begeleid oefenen */
+  .les { max-width: 860px; margin: 0 auto; }
+  .lesverder { display: flex; align-items: center; gap: 16px; padding: 14px 18px; margin-bottom: 16px; border-left: 4px solid var(--accent); }
+  .lesverder > div { flex: 1; display: flex; flex-direction: column; }
+  .leslijn { list-style: none; margin: 0 0 18px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .leslijn .lesvak { font-size: 12px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--zacht); margin: 14px 2px 2px; }
+  .lesond { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: flex; align-items: center; gap: 16px; padding: 14px 18px; background: var(--vlak); border: 1px solid var(--lijn); border-radius: var(--r); box-shadow: var(--schaduw); transition: border-color .15s, transform .15s; }
+  .lesond:hover { border-color: var(--accent-rand); transform: translateY(-1px); }
+  .lesond .nr { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-licht); color: var(--accent); font-weight: 700; flex: none; }
+  .lesond .wat { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .lesond .wat .zacht { font-size: 13px; }
+  .lesond .info { display: flex; align-items: center; gap: 8px; flex: none; }
+  .pil { font-size: 12px; padding: 1px 9px; border-radius: 99px; background: var(--bg); border: 1px solid var(--lijn); color: var(--zacht); }
+  .pil.groen { background: var(--goed-licht); border-color: transparent; color: var(--goed); }
+  .mini { width: 60px; height: 6px; border-radius: 99px; background: var(--lijn); overflow: hidden; }
+  .mini i { display: block; height: 100%; background: var(--goed); }
+  .lestitel { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .lestitel b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lestitel .zacht { font-size: 12.5px; }
+  .lespunten { display: flex; gap: 5px; flex-wrap: wrap; max-width: 260px; }
+  .lespunten button { all: unset; cursor: pointer; width: 10px; height: 10px; border-radius: 50%; background: var(--lijn-sterk); }
+  .lespunten button.nu { box-shadow: 0 0 0 2px var(--vlak), 0 0 0 4px var(--accent); }
+  .lespunten button.goed { background: var(--goed); } .lespunten button.half { background: var(--waarsch); } .lespunten button.fout { background: var(--fout); }
+  .lesintro .wat, .lesstap .kopje, .lesvoorbeeld .kopje, .kern .wat { display: block; font-size: 12px; font-weight: 650; letter-spacing: .05em; text-transform: uppercase; color: var(--zacht); margin-bottom: 4px; }
+  .lesintro p { font-size: 16px; line-height: 1.6; margin: 0 0 16px; }
+  .niv { border-color: transparent !important; font-weight: 600; }
+  .niv.n1 { background: var(--accent-licht) !important; color: var(--accent); } .niv.n2 { background: #fff4e0 !important; color: #a05a00; } .niv.n3 { background: var(--fout-licht) !important; color: var(--fout); }
+  .leshulp { display: flex; gap: 8px; margin: -6px 0 16px; flex-wrap: wrap; }
+  .lesvoorbeeld { margin: 0 0 16px; padding: 12px 16px; border-radius: 12px; background: var(--accent-licht); white-space: pre-wrap; font-size: 14.5px; animation: in .3s var(--ease); }
+  .lesstappen { margin: 0 0 16px; display: flex; flex-direction: column; gap: 10px; }
+  .lesstap { padding: 12px 16px; border-radius: 12px; border: 1px dashed var(--lijn-sterk); animation: in .3s var(--ease); }
+  .lesstap.open { border-style: solid; border-color: var(--lijn); background: var(--bg); }
+  .lesstap .dv { white-space: pre-wrap; }
+  .lesstap .sa { margin-top: 8px; padding-left: 12px; border-left: 3px solid var(--goed); white-space: pre-wrap; }
+  .lesstap .su, .lesstap .sh { margin-top: 6px; font-size: 13.5px; white-space: pre-wrap; }
+  .lesantw { display: flex; flex-direction: column; gap: 6px; }
+  .lesantw textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--lijn-sterk); border-radius: 10px; padding: 10px 12px; font: inherit; resize: vertical; background: var(--vlak); color: inherit; }
+  .optie .optuitleg { display: block; flex-basis: 100%; margin-top: 6px; font-size: 13.5px; color: var(--tekst-2, var(--zacht)); }
+  .opties.klaar .optie:has(.optuitleg) { opacity: 1; flex-wrap: wrap; }
+  .kern { margin-bottom: 8px; }
+  .uitleg > div + div { margin-top: 8px; }
+  .lesuitleg { white-space: normal; } .lesuitleg > div { white-space: pre-wrap; margin-top: 8px; }
   /* flashcard */
   .flip { perspective: 1600px; cursor: pointer; }
   .flip .binnen { position: relative; min-height: 300px; transition: transform .55s var(--ease); transform-style: preserve-3d; }
@@ -447,7 +489,7 @@ function standHtml(st) {
   <div class="badges">${st.badges.map(b => `<span class="badge ${b.behaald ? "aan" : ""}" title="${esc(b.uitleg)}"><span class="m">${ico("ster")}</span>${esc(b.naam)}</span>`).join("")}</div>`;
 }
 function start() {
-  SPEL = null; document.title = "Leren · Collegio";
+  SPEL = null; LES = null; document.title = "Leren · Collegio";
   const st = DATA.stand, t = telling();
   const vakken = gekozenVakken();
   const weken = [...new Set(vakken.flatMap(v => v.weken.map(w => w.week)))].sort((a, b) => a - b);
@@ -477,6 +519,7 @@ function start() {
     </div>
     <div class="stap"><div class="lbl">Oefenvorm</div>
       <div class="modi">
+        ${modusKaart("begeleid", "c-groen", "puzzel", "Begeleid oefenen", "Per onderwerp, in de volgorde van de stof. Los vragen zelf op, of stap voor stap met voorbeelden.", t.n ? "per onderwerp" : "", !t.n)}
         ${modusKaart("quiz", "c-blauw", "quiz", "Meerkeuzequiz", "Eén vraag tegelijk, meteen goed of fout met uitleg. Zwakke stof eerst.", t.mc ? `${Math.min(t.mc, 15)} vragen` : "", !t.mc,
           `<select data-aantal="quiz">${[10, 15, 20, 30].map(n => `<option ${n === 15 ? "selected" : ""}>${n}</option>`).join("")}</select>`)}
         ${modusKaart("kaarten", "c-paars", "kaart", "Flashcards", "Vraag voor, antwoord achter. Jij zegt eerlijk of je het wist. Ook open vragen.", t.n ? `${Math.min(t.n, 20)} kaarten` : "", !t.n)}
@@ -551,6 +594,7 @@ async function begin(modus, opts = {}) {
   if (["casus", "invul", "zaak"].includes(modus)) return kiezer(modus);
   if (modus === "duel") return startDuel();
   if (modus === "meester") return toonMeesterpad();
+  if (modus === "begeleid") return startLes();
   const aantal = opts.aantal || +($(`[data-aantal="${modus}"]`)?.value || (modus === "kaarten" ? 20 : modus === "fouten" ? 20 : 15));
   const bereik = opts.bereik || bereikVoorApi();
   let r;
@@ -1319,6 +1363,187 @@ ${ZAAK.pad.map((p, i) => `${i + 1}. ${d.knopen[p.knoop].titel}: ${p.keuze}`).joi
 
 Bespreek dit met mij als een ervaren praktijkjurist: welke beslissingen waren doorslaggevend, welke denkfout zit er achter mijn zwakste keuzes, en welke leerstukken uit het vak moet ik daarvoor herhalen (met bronnen uit het collegemateriaal)? Stel me daarna twee scherpe vragen om te checken of ik het snap.`);
 }
+
+/* =====================================================================
+   Begeleid oefenen: de stof per onderwerp, in de volgorde van een docent.
+   Geen chat: je lost vragen zelf op, met stappen, een voorbeeld en uitleg als je die wilt.
+   Uitleg is een toevoeging: wat leeg is, laten we weg.
+   ===================================================================== */
+let LES = null;
+const NIVEAU = { 1: "Basis", 2: "Toepassen", 3: "Tentamenniveau" };
+const lesSleutel = () => "collegio-les:" + JSON.stringify(sorteer(bereikVoorApi()).vakken);
+const lesNiveau = v => v.begeleiding?.niveau || (v.soort === "open" || v.soort === "casus" ? 2 : 1);
+
+async function startLes() {
+  let r; try { r = await api("/api/oefen/begeleid", { bereik: { ...bereikVoorApi(), weken: [], onderwerp: "" } }); } catch (e) { return toast(esc(e.message)); }
+  let plek = null; try { plek = JSON.parse(localStorage.getItem(lesSleutel()) || "null"); } catch {}
+  LES = { onderwerpen: r.onderwerpen, o: 0, i: -1, plek, uitslag: {} };
+  document.title = "Begeleid oefenen · Collegio";
+  lesOverzicht();
+}
+function lesBewaar() { try { localStorage.setItem(lesSleutel(), JSON.stringify({ onderwerp: LES.onderwerpen[LES.o]?.onderwerp, vak: LES.onderwerpen[LES.o]?.vak, i: LES.i })); } catch {} }
+function lesOverzicht() {
+  const O = LES.onderwerpen, meer = new Set(O.map(o => o.vak)).size > 1;
+  const verder = LES.plek ? O.findIndex(o => o.onderwerp === LES.plek.onderwerp && o.vak === LES.plek.vak) : -1;
+  const beheerst = o => o.vragen.filter(v => v.doos >= 4).length;
+  let vorigVak = null, nr = 0;
+  $("#app").innerHTML = `<div class="les">
+    <div class="kop"><div class="titel"><h1>Begeleid oefenen</h1><div class="zacht">De stof per onderwerp, in de volgorde waarin een docent hem zou behandelen. Los elke vraag zelf op, of stap voor stap.</div></div>
+      <button class="knop stil" data-les="terug">${ico("terug")}Leren</button></div>
+    ${!O.length ? `<div class="kaart leegblok"><b>Nog geen vragen voor deze keuze</b>Laat Claude een leerlijn met begeleide vragen maken; die verschijnen dan hier.<br><br>
+      <button class="knop" data-les="claude">${ico("claude")}Laat Claude een leerlijn maken</button></div>` : `
+    ${verder >= 0 ? `<div class="kaart lesverder"><div><b>Verder waar je was</b><span class="zacht">${esc(O[verder].onderwerp)}${LES.plek.i > 0 ? `, vraag ${LES.plek.i + 1}` : ""}</span></div>
+      <button class="knop" data-les="verder">Verder ${ico("pijl")}</button></div>` : ""}
+    <ol class="leslijn">${O.map((o, k) => {
+      const kop = meer && o.vak !== vorigVak ? `<li class="lesvak">${esc(o.vak)}</li>` : ""; if (o.vak !== vorigVak) nr = 0; vorigVak = o.vak; nr++;
+      const b = beheerst(o), n = o.vragen.length;
+      return `${kop}<li><button class="lesond" data-les="open" data-k="${k}"><span class="nr">${nr}</span>
+        <span class="wat"><b>${esc(o.onderwerp)}</b><span class="zacht">${o.leerdoel ? esc(o.leerdoel) : o.inleiding ? esc(o.inleiding.split(/(?<=\.)\s/)[0]) : `${n} ${n === 1 ? "vraag" : "vragen"}`}</span></span>
+        <span class="info">${o.week != null && !/^Week /.test(o.onderwerp) ? `<span class="pil">week ${o.week}</span>` : ""}${o.begeleid ? `<span class="pil groen" title="Vragen met stappen">stap voor stap</span>` : ""}
+          <span class="mini" title="${b} van ${n} beheerst"><i style="width:${n ? b / n * 100 : 0}%"></i></span></span></button></li>`; }).join("")}</ol>
+    <div class="kaart claudeblok"><div class="ico c-paars" style="width:40px;height:40px;border-radius:11px;display:grid;place-items:center">${ico("claude")}</div>
+      <div class="t"><b>Meer begeleide vragen?</b><span>Claude legt de volgorde van de stof vast en maakt per onderwerp vragen van basis tot tentamenniveau, met stappen en voorbeelden. De opdracht wordt gekopieerd; plak met Ctrl+V.</span></div>
+      <button class="knop tweede" data-les="claude">${ico("claude")}Laat Claude ze maken</button></div>`}
+  </div>`.replace(/>\s+</g, "><");   // geen losse witruimte tussen de blokken
+}
+function lesOpen(k, i = -1) {
+  LES.o = k; LES.i = i; LES.uitslag = {};
+  const o = LES.onderwerpen[k];
+  if (i < 0 && !o.inleiding && !o.leerdoel) LES.i = 0;
+  lesBewaar(); lesTeken();
+}
+function lesKop() {
+  const o = LES.onderwerpen[LES.o], n = o.vragen.length;
+  return `<div class="spelbalk"><button class="knop stil" data-les="overzicht" title="Terug naar de onderwerpen (Esc)">${ico("terug")}</button>
+    <div class="lestitel"><b>${esc(o.onderwerp)}</b><span class="zacht">${esc(o.vak)}</span></div>
+    <div class="lespunten">${o.vragen.map((v, j) => `<button class="${j === LES.i ? "nu" : ""} ${LES.uitslag[j] ?? ""}" data-les="naar" data-k="${j}" title="Vraag ${j + 1}"></button>`).join("")}</div>
+    <span class="teller">${LES.i < 0 ? "inleiding" : `${Math.min(LES.i + 1, n)} / ${n}`}</span></div>`;
+}
+function lesTeken() {
+  const o = LES.onderwerpen[LES.o];
+  if (LES.i < 0) {   // inleiding: waar gaat dit over en wat kun je daarna
+    $("#app").innerHTML = `<div class="spel">${lesKop()}<div class="kaart vraagkaart lesintro">
+      ${o.inleiding ? `<div class="wat">Waar gaat dit over</div><p>${metRefs(o.inleiding)}</p>` : ""}
+      ${o.leerdoel ? `<div class="wat">Na dit onderwerp kun je</div><p>${metRefs(o.leerdoel)}</p>` : ""}
+      <div class="onder"><span class="hint">${o.vragen.length} vragen, van basis naar tentamenniveau</span><button class="knop" data-les="naar" data-k="0">Beginnen ${ico("pijl")}</button></div></div></div>`;
+    return;
+  }
+  if (LES.i >= o.vragen.length) return lesSlot();
+  const v = o.vragen[LES.i], B = v.begeleiding || {}, st = B.stappen || [];
+  LES.v = { stap: -1, getoond: new Set(), hulp: false, klaar: false };
+  $("#app").innerHTML = `<div class="spel">${lesKop()}
+    <div class="kaart vraagkaart">
+      <div class="meta"><span class="niv n${lesNiveau(v)}">${NIVEAU[lesNiveau(v)]}</span>${v.week != null ? `<span>week ${v.week}</span>` : ""}${v.soort === "casus" ? "<span>casus</span>" : ""}</div>
+      <div class="vraagtekst">${metRefs(v.vraag)}</div>
+      ${st.length || B.voorbeeld ? `<div class="leshulp" id="hulpKnoppen">${st.length ? `<button class="knop tweede klein" data-les="stappen">${ico("puzzel")}Stap voor stap</button>` : ""}
+        ${B.voorbeeld ? `<button class="knop tweede klein" data-les="voorbeeld">${ico("doc")}Voorbeeld</button>` : ""}</div>` : ""}
+      <div id="lesVoorbeeld"></div><div id="lesStappen"></div>
+      ${v.soort === "mc" ? `<div class="opties" id="lesOpties">${v.opties.map((t, j) => `<button class="optie" data-les="kies" data-k="${j}"><span class="l">${String.fromCharCode(65 + j)}</span><span>${esc(t.replace(/^\(?[A-F][.)]\s*/, ""))}</span></button>`).join("")}</div>`
+        : `<label class="veld lesantw"><span class="zacht klein">Jouw antwoord (voor jezelf, niemand leest mee)</span><textarea id="lesAntw" rows="4" placeholder="Schrijf op hoe jij hem zou beantwoorden…"></textarea></label>
+          <div class="rij" style="margin-top:10px"><button class="knop" data-les="model">Bekijk het modelantwoord</button></div>`}
+      <div id="lesNa"></div>
+      <div class="onder"><button class="knop stil klein" data-les="vorige" ${LES.i === 0 && !o.inleiding && !o.leerdoel ? "disabled" : ""}>${ico("terug")}Vorige</button><span id="lesVerder"></span></div>
+    </div></div>`;
+}
+function lesStap() {   // toont de volgende denkstap; het antwoord op een stap pas als je erom vraagt
+  const v = LES.onderwerpen[LES.o].vragen[LES.i], st = v.begeleiding.stappen, S = LES.v;
+  S.hulp = true; S.stap = Math.min(S.stap + 1, st.length - 1);
+  $("#lesStappen").innerHTML = `<div class="lesstappen">${st.slice(0, S.stap + 1).map((x, j) => `<div class="lesstap ${S.getoond.has(j) ? "open" : ""}">
+      <div class="kopje">Stap ${j + 1} van ${st.length}</div>
+      ${x.vraag ? `<div class="dv">${metRefs(x.vraag)}</div>` : ""}
+      ${S.getoond.has(j) ? `${x.antwoord ? `<div class="sa">${metRefs(x.antwoord)}</div>` : ""}${x.uitleg ? `<div class="su zacht">${metRefs(x.uitleg)}</div>` : ""}`
+        : `<div class="rij" style="gap:8px;margin-top:8px">${x.hint ? `<button class="knop stil klein" data-les="hint" data-k="${j}">Hint</button>` : ""}<button class="knop tweede klein" data-les="toonstap" data-k="${j}">Laat deze stap zien</button></div>
+           <div class="sh zacht" id="hint${j}" hidden>${metRefs(x.hint || "")}</div>`}</div>`).join("")}
+    ${S.getoond.has(S.stap) ? (S.stap + 1 < st.length ? `<button class="knop tweede klein" data-les="stappen">Volgende stap ${ico("pijl")}</button>`
+      : `<div class="zacht klein" style="margin-top:4px">Alle stappen gehad. Beantwoord nu de vraag.</div>`) : ""}</div>`;
+}
+async function lesScore(v, score, el) {
+  const S = LES.v; if (S.klaar) return; S.klaar = true;
+  const eerlijk = S.hulp ? Math.min(score, 0.5) : score;   // met stappen opgelost telt als half: dan komt hij eerder terug
+  LES.uitslag[LES.i] = eerlijk >= 1 ? "goed" : eerlijk > 0 ? "half" : "fout";
+  try { const r = await api("/api/oefen/antwoord", { id: v.id, score: eerlijk, modus: "begeleid", combo: 0 }); if (r.xp) xpVlieg(r.xp, el); DATA.stand = r.stand; } catch {}
+  const laatste = LES.i + 1 >= LES.onderwerpen[LES.o].vragen.length;
+  $("#lesVerder").innerHTML = `<button class="knop" data-les="volgende">${laatste ? "Onderwerp afronden" : "Volgende vraag"} ${ico("pijl")}</button>`;
+  $("#lesVerder .knop").focus();
+  $$(".lespunten button")[LES.i]?.classList.add(LES.uitslag[LES.i]);
+}
+function lesNa(v, goed) {   // uitleg na het antwoord: alleen wat er is
+  const B = v.begeleiding || {}, delen = [];
+  if (B.kern) delen.push(`<div class="kern"><span class="wat">Wat deze vraag test</span>${metRefs(B.kern)}</div>`);
+  if (v.toelichting) delen.push(`<div>${metRefs(v.toelichting)}</div>`);
+  return delen;
+}
+function lesKies(j) {
+  const v = LES.onderwerpen[LES.o].vragen[LES.i], S = LES.v; if (S.klaar) return;
+  const goed = j === v.juist, knoppen = $$("#lesOpties .optie"), per = v.begeleiding?.uitleg_per_optie || [];
+  $("#lesOpties").classList.add("klaar"); knoppen[v.juist]?.classList.add("juist"); if (!goed) knoppen[j].classList.add("mis");
+  // uitleg per optie onder de optie zelf: eerst bij je eigen keuze, dan bij de juiste; de rest alleen als er iets staat
+  per.forEach((u, k) => { if (u && knoppen[k]) knoppen[k].insertAdjacentHTML("beforeend", `<span class="optuitleg">${metRefs(u)}</span>`); });
+  const delen = lesNa(v, goed);
+  $("#lesNa").innerHTML = `<div class="uitleg lesuitleg"><b class="${goed ? "goed" : "fout"}">${goed ? (S.hulp ? "Goed, met hulp van de stappen." : "Goed.") : `Niet goed. Het juiste antwoord is ${String.fromCharCode(65 + v.juist)}.`}</b>${delen.join("")}${S.hulp && goed ? `<div class="zacht klein">Omdat je de stappen gebruikte, komt deze vraag wat eerder terug.</div>` : ""}</div>`;
+  $("#hulpKnoppen")?.remove();
+  lesScore(v, goed ? 1 : 0, knoppen[j]);
+}
+function lesModel() {
+  const v = LES.onderwerpen[LES.o].vragen[LES.i];
+  const delen = lesNa(v, null);
+  $("#lesNa").innerHTML = `<div class="modelantwoord"><b>Modelantwoord</b>\n${metRefs(v.antwoord)}</div>${delen.length ? `<div class="uitleg">${delen.join("")}</div>` : ""}
+    <div class="onder"><span class="hint">Hoe ging het?${LES.v.hulp ? " Je gebruikte de stappen, dus hij telt hooguit als half." : ""}</span>
+      <div class="zelf"><button class="knop f" data-les="zelf" data-k="0">Nog niet</button><button class="knop h" data-les="zelf" data-k="0.5">Twijfel</button><button class="knop g" data-les="zelf" data-k="1">Wist ik</button></div></div>`;
+  $("#hulpKnoppen")?.remove(); $("[data-les=model]")?.closest(".rij")?.remove();
+}
+function lesSlot() {
+  const O = LES.onderwerpen, o = O[LES.o], u = Object.values(LES.uitslag);
+  const zelf = u.filter(x => x === "goed").length, volgend = O[LES.o + 1];
+  LES.i = o.vragen.length; lesBewaar();
+  $("#app").innerHTML = `<div class="spel">${lesKop()}<div class="kaart vraagkaart lesintro">
+    <div class="wat">Onderwerp afgerond</div><h2 style="margin:4px 0 8px">${esc(o.onderwerp)}</h2>
+    <p>${u.length ? `${zelf} van ${u.length} zelfstandig goed${u.length - zelf ? `; ${u.length - zelf} ${u.length - zelf === 1 ? "komt" : "komen"} eerder terug in Herhaal mijn fouten` : ""}.` : "Je hebt de vragen overgeslagen."}</p>
+    ${o.leerdoel ? `<p class="zacht">Het doel was: ${metRefs(o.leerdoel)} Lukt dat nu? Zo niet, doe het onderwerp nog eens.</p>` : ""}
+    <div class="onder"><button class="knop stil" data-les="open" data-k="${LES.o}">Nog eens</button>
+      ${volgend ? `<button class="knop" data-les="open" data-k="${LES.o + 1}">Volgend onderwerp: ${esc(volgend.onderwerp)} ${ico("pijl")}</button>` : `<button class="knop" data-les="overzicht">Terug naar de onderwerpen</button>`}</div></div></div>`;
+}
+function lesClaude() {
+  const vakken = KEUZE.vakken.length ? KEUZE.vakken : DATA.vakken.map(v => v.naam);
+  const opdracht = `Maak voor ${vakken.join(", ")} een leerlijn met begeleide oefenvragen voor "Begeleid oefenen" in Collegio (zie regel 9 van je instructies).
+1. Lees eerst de syllabus en het weekschema (week_materiaal met week 0), de weeksamenvattingen en de oefentoetsen.
+2. Leg met sla_leerlijn_op de onderwerpen vast in de volgorde waarin een docent ze zou behandelen: eerst de begrippen en het kader, dan de regels, dan de toepassing. Geef elk onderwerp een inleiding van twee à drie zinnen en een leerdoel.
+3. Maak per onderwerp 4 tot 6 vragen, oplopend van niveau 1 (basis) naar 3 (tentamenniveau), gemengd meerkeuze en open. Geef toepassings- en tentamenvragen stappen zoals een docent ze op het bord zou zetten, met waar nuttig een hint. Geef een kort, nieuw voorbeeld als het principe abstract is.
+4. Uitleg (toelichting, uitleg per stap, uitleg per optie) is een toevoeging: schrijf hem alleen als hij iets toevoegt wat niet al uit de vraag of het antwoord blijkt, en laat hem anders leeg.
+5. Sla de vragen op met sla_vragen_op, met het onderwerp precies zoals in de leerlijn, plus week, niveau, kern en bronverwijzingen.
+Laat de vragen niet in de chat zien: ik oefen ze in de app.`;
+  navigator.clipboard.writeText(opdracht).catch(() => prompt("Kopieer deze opdracht voor Claude:", opdracht));
+  api("/api/claude/open", {}).catch(() => ({ ok: false })).then(r => toast(r?.ok ? "Opdracht gekopieerd en Claude geopend. Plak met <kbd>Ctrl</kbd>+<kbd>V</kbd>." : "Opdracht gekopieerd. Open Claude Desktop en plak met <kbd>Ctrl</kbd>+<kbd>V</kbd>.", false, 5000));
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-les]"); if (!t || !LES && t.dataset.les !== "claude") return;
+  const a = t.dataset.les, k = t.dataset.k, v = LES?.onderwerpen[LES.o]?.vragen[LES.i];
+  if (a === "terug") { LES = null; return laad(); }
+  if (a === "claude") return lesClaude();
+  if (a === "overzicht") return lesOverzicht();
+  if (a === "verder") { const j = LES.onderwerpen.findIndex(o => o.onderwerp === LES.plek.onderwerp && o.vak === LES.plek.vak); return lesOpen(j, LES.plek.i); }
+  if (a === "open") return lesOpen(+k);
+  if (a === "naar") { LES.i = +k; lesBewaar(); return lesTeken(); }
+  if (a === "vorige") { LES.i--; lesBewaar(); return lesTeken(); }
+  if (a === "volgende") { LES.i++; lesBewaar(); return lesTeken(); }
+  if (a === "stappen") { if (t.closest("#hulpKnoppen")) t.remove(); return lesStap(); }
+  if (a === "toonstap") { LES.v.getoond.add(+k); LES.v.stap--; return lesStap(); }
+  if (a === "hint") { const h = $(`#hint${k}`); if (h) h.hidden = false; t.remove(); LES.v.hulp = true; return; }
+  if (a === "voorbeeld") { $("#lesVoorbeeld").innerHTML = `<div class="lesvoorbeeld"><div class="kopje">Voorbeeld</div>${metRefs(v.begeleiding.voorbeeld)}</div>`; t.remove(); return; }
+  if (a === "kies") return lesKies(+k);
+  if (a === "model") return lesModel();
+  if (a === "zelf") return lesScore(v, +k, t);
+});
+document.addEventListener("keydown", e => {
+  if (!LES || SPEL || e.target.closest?.("input, textarea, select")) return;
+  const k = e.key.toLowerCase(), v = LES.onderwerpen[LES.o]?.vragen[LES.i];
+  if (e.key === "Escape") { e.preventDefault(); return lesOverzicht(); }
+  if ((k === "enter") && $("#lesVerder .knop")) { e.preventDefault(); return $("#lesVerder .knop").click(); }
+  if (v?.soort === "mc" && LES.v && !LES.v.klaar && $("#lesOpties")) {
+    const i = "abcdef".indexOf(k) >= 0 ? "abcdef".indexOf(k) : "123456".indexOf(k);
+    if (i >= 0 && i < v.opties.length) { e.preventDefault(); lesKies(i); }
+  }
+});
 
 laad().catch(e => { $("#app").innerHTML = `<div class="kaart leegblok"><b>Kon het oefenoverzicht niet laden</b>${esc(e.message)}</div>`; });
 </script>

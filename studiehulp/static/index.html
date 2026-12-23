@@ -469,6 +469,13 @@
   .zijkolom:empty { display: none; }
   .dashgrid:has(.zijkolom:empty) { grid-template-columns: minmax(0, 1fr); }
   .aandacht { margin-bottom: 20px; }
+  .aandacht.dringend { border: 1px solid #f5c2b3; }
+  .aandacht.dringend summary .ico { background: var(--fout-licht); color: var(--fout); }
+  .aandacht.dringend .regel:first-of-type b { color: var(--fout); }
+  /* ruimte onderaan, zodat de knop Toevoegen niets van de laatste kaart afdekt */
+  #main > .pagina:not(.volle) { padding-bottom: 96px; }
+  .dashpaneel { min-width: 0; }
+  .dashpaneel .dashframe { width: 100%; display: block; }
   .aandacht summary { list-style: none; display: flex; align-items: center; gap: 14px; padding: 10px 20px; cursor: pointer; }
   .aandacht summary::-webkit-details-marker { display: none; }
   .aandacht summary b { flex: 1; font-weight: 500; }
@@ -532,8 +539,9 @@
   .plugdetail summary { cursor: pointer; color: var(--accent); font-size: 13px; font-weight: 500; padding: 2px 0 8px; }
   .plugform { display: grid; gap: 4px; max-width: 520px; }
   .plugform .veld { margin-bottom: 8px; }
-  .plugform .rijveld { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .plugform .rijveld { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 16px; }
   .plugform .rijveld > span { margin: 0; }
+  .plugform .rijveld > small { grid-column: 1 / -1; margin-top: 2px; }
   .plugform small { display: block; margin-top: 4px; }
   .plugform .knop { justify-self: start; }
   .chip { all: unset; cursor: pointer; height: 32px; padding: 0 14px; border-radius: 16px; border: 1px solid var(--lijn-sterk); font-size: 13px; font-weight: 500; color: var(--tekst-2);
@@ -584,6 +592,9 @@
   .topbalk .zoekknop.weg { visibility: hidden; }
   #palet.onder { background: transparent; box-shadow: none; overflow: visible; max-height: none; border-radius: 0; }
   #palet.onder .inv { background: var(--vlak); border-radius: 22px; box-shadow: var(--schaduw-hoog); border-bottom: 0; }
+  .instnav .instgroep { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--zacht); padding: 16px 12px 4px; }
+  .instnav .instgroep.leeg { padding: 6px 0; }
+  .instnav .instgroep:first-child { padding-top: 0; }
   .topbalk { justify-content: flex-end; }
   .topbalk .zoekknop { margin: 0; }
   .topbalk.zoek-links { justify-content: flex-start; }
@@ -946,7 +957,7 @@ function toon() {
   const scherm = ROUTE.pagina === "scherm";
   $("#planNav").classList.toggle("actief", scherm && ROUTE.arg.startsWith("/planning"));
   $("#oefenNav").classList.toggle("actief", scherm && ROUTE.arg.startsWith("/oefenen"));
-  m.innerHTML = scherm ? `<div class="pagina volle">${r()}</div>` : `<div class="pagina">${uitlogBalk()}${updateBalk()}${r()}</div>`;
+  m.innerHTML = scherm ? `<div class="pagina volle">${r()}</div>` : `<div class="pagina">${updateBalk()}${r()}</div>`;
   m.scrollTop = 0;
   if (ROUTE.pagina === "vandaag") for (const [id, html] of Object.entries(DASHBEWAARD)) { const el = $("#" + id); if (el && !el.dataset.gevuld) el.outerHTML = html; }   // geen laadblokken bij terugkomen
   document.documentElement.removeAttribute("style");   // niet-opgeslagen voorbeeld van een plugin-instelling vervalt
@@ -1039,7 +1050,8 @@ async function status() {
     } else if (ROUTE.pagina === "vandaag") werkVerwerkkaartBij();
     if (s.plugin_verzoek && s.plugin_verzoek !== vorige.plugin_verzoek) { ga("plugins/ontdekken"); installeerUitWinkel(s.plugin_verzoek); }
     if (vorige.update_klaar !== s.update_klaar || JSON.stringify(vorige.uitgelogd || {}) !== JSON.stringify(s.uitgelogd || {})) herteken();
-    if (Object.keys(s.uitgelogd || {}).length > Object.keys(vorige.uitgelogd || {}).length && vorige.taken) melding("Je bent uitgelogd. Log opnieuw in via Instellingen › Koppelingen.", null, null, 8000);
+    if (Object.keys(s.uitgelogd || {}).length > Object.keys(vorige.uitgelogd || {}).length && vorige.taken && ROUTE.pagina !== "vandaag")   // op het dashboard staat het al bij Meldingen
+      melding(`Je bent uitgelogd bij ${Object.keys(s.uitgelogd).map(x => ({ canvas: "Canvas", panopto: "Panopto" })[x] || x).join(" en ")}.`, "Opnieuw inloggen", () => ga("instellingen/koppelingen"));
     const log = $("#logVak"); if (log) { const onder = log.scrollTop + log.clientHeight >= log.scrollHeight - 5; log.textContent = (s.log || []).join("\n") || "Nog geen activiteit."; if (onder) log.scrollTop = log.scrollHeight; }
   } catch { $("#miniStatus").hidden = false; $("#miniTitel").textContent = "Geen verbinding"; $("#miniTekst").textContent = "Start Collegio opnieuw."; }
 }
@@ -1085,6 +1097,9 @@ async function herstart() {
 function groet() { const u = new Date().getHours(); return u < 6 ? "Goedenacht" : u < 12 ? "Goedemorgen" : u < 18 ? "Goedemiddag" : "Goedenavond"; }
 function aandachtspunten() {
   const uit = [];
+  for (const [k, tijd] of Object.entries(STATUS.uitgelogd || {}))   // het belangrijkste eerst: zonder inloggen komt er niets meer binnen
+    uit.push({ soort: "uitlog", dringend: true, tekst: `Je bent uitgelogd bij ${({ canvas: "Canvas", panopto: "Panopto" })[k] || k}`,
+      sub: `Zolang je niet opnieuw inlogt, komen er geen nieuwe colleges en bestanden binnen (gemerkt om ${tijd}).` });
   for (const v of VAKKEN) for (const w of v.weken) for (const b of w.bronnen) {
     if (b.status === "fout") uit.push({ soort: "fout", vak: v.naam, b, tekst: `${titelZonderExt(b.titel)} kon niet worden verwerkt`, sub: `${v.naam} · ${b.fout || "onbekende fout"}` });
     if (b.ander_vak) uit.push({ soort: "vak", vak: v.naam, b, tekst: `${titelZonderExt(b.titel)} hoort misschien bij ${b.ander_vak}`, sub: `Staat nu onder ${v.naam}, week ${b.week || "?"}` });
@@ -1221,9 +1236,10 @@ function tekenVandaag() {
     ${dashIndeling({
       kop: `<div class="paginakop"><div><h1>${groet()}</h1><p>${dag.charAt(0).toUpperCase() + dag.slice(1)}</p></div>
       <div class="acties"><span class="zacht klein">${op}</span><button class="knop stil klein" data-actie="ophalen" title="Nieuwe colleges en bestanden ophalen">${ico("ververs")}Ophalen</button></div></div>`,
-      aandacht: aandacht.length ? `<details class="kaart aandacht"><summary><span class="ico oranje">${ico("let")}</span><b>${aandacht.length === 1 ? "Eén ding vraagt aandacht" : aandacht.length + " dingen vragen aandacht"}</b><span class="zacht klein">Bekijken</span></summary>
+      aandacht: aandacht.length ? `<details class="kaart aandacht ${aandacht.some(a => a.dringend) ? "dringend" : ""}" ${aandacht.some(a => a.dringend) ? "open" : ""}><summary><span class="ico oranje">${ico("let")}</span><b>${aandacht.length === 1 ? "Eén ding vraagt aandacht" : aandacht.length + " dingen vragen aandacht"}</b><span class="zacht klein">Bekijken</span></summary>
       ${aandacht.map(a => `<div class="regel"><div class="wat"><b>${esc(a.tekst)}</b><span>${esc(a.sub)}</span></div>
-        ${a.soort === "fout" ? `<button class="knop tweede klein" data-opnieuw="${a.b.id}">Opnieuw proberen</button>` :
+        ${a.soort === "uitlog" ? `<button class="knop klein" data-ga="instellingen/koppelingen">Opnieuw inloggen</button>` :
+          a.soort === "fout" ? `<button class="knop tweede klein" data-opnieuw="${a.b.id}">Opnieuw proberen</button>` :
           a.soort === "vak" ? `<button class="knop tweede klein" data-verplaats="${a.b.id}">Verplaatsen…</button>` :
           `<button class="knop tweede klein" data-vakinst="${esc(a.vak)}">Instellen</button>`}</div>`).join("")}</details>` : "",
       beurt: planning ? `<div id="beurt"><div class="kaart skelet" style="height:132px"></div></div>` : "",
@@ -1282,10 +1298,10 @@ const plugLetter = (p, groot = false) => p.icoon || p.icoon_url
   : `<span class="plugletter ${groot ? "groot" : ""}" style="background:${kleurVan(p.id)[0]};color:${kleurVan(p.id)[1]}" aria-hidden="true">${esc((p.naam || "?")[0])}</span>`;
 const plugLabels = p => [p.geblokkeerd ? `<span class="pil fout" title="Er is een probleem gemeld; Collegio heeft deze plugin uitgezet">Uitgezet door Collegio</span>` : "",
   p.geverifieerd ? `<span class="pil goed" title="Globaal nagelezen bij publicatie. Dat is geen garantie dat de plugin veilig is of blijft.">${ico("vink")}Nagelezen</span>` : "",
-  p.code ? `<span class="pil neutraal" title="Voert code uit op je computer">Code</span>` : "",
+  p.code ? `<span class="pil neutraal" title="Deze plugin voert code uit op je computer">Voert code uit</span>` : "",
   p.soort === "thema" ? `<span class="pil accent">Thema</span>` : "",
-  p.panelen?.length ? `<span class="pil neutraal" title="Heeft eigen schermen, afgeschermd van internet en van Collegio">Paneel</span>` : "",
-  p.kaarten ? `<span class="pil neutraal">Dashboardkaart</span>` : "", p.indeling ? `<span class="pil neutraal" title="Past de indeling van het dashboard of het menu aan. Zet de plugin uit om terug te gaan.">Indeling</span>` : "", p.waar === "ontwikkel" ? `<span class="pil waarsch">In ontwikkeling</span>` : ""].join("");
+  p.panelen?.length ? `<span class="pil neutraal" title="Afgeschermd van internet en van de rest van Collegio">Eigen scherm</span>` : "",
+  p.kaarten ? `<span class="pil neutraal">Kaart op je dashboard</span>` : "", p.indeling ? `<span class="pil neutraal" title="Zet de plugin uit om terug te gaan naar de gewone indeling.">Verandert de indeling</span>` : "", p.waar === "ontwikkel" ? `<span class="pil waarsch">In ontwikkeling</span>` : ""].join("");
 async function laadPluginData() { PLUGDATA = await api("/api/plugins"); PLUGINS_UIT = new Set(PLUGDATA.uit); pasMenuToe(); return PLUGDATA; }
 const MENU_STANDAARD = ["dashboard", "planning", "leren", "vakken", "panelen", "plugins", "instellingen"];
 function pasMenuToe() {   // indeling uit plugins voor zijbalk en bovenbalk; Plugins en Instellingen blijven altijd staan
@@ -1487,16 +1503,11 @@ function tekenGeinstalleerd() {
           <span class="labels">${plugLabels(p)}${p.laadfout ? `<span class="pil fout" title="${esc(p.laadfout)}">Laadt niet</span>` : ""}${p.fouten.length ? `<span class="pil fout" title="${esc(p.fouten.join("\n"))}">Fout in plugin</span>` : ""}</span></div>
           <button class="puntjes" data-plugmenu="${esc(p.id)}" aria-label="Meer"><svg class="i"><use href="#i-puntjes"/></svg></button>
           <label class="schakel" title="${p.geblokkeerd ? "Uitgezet door Collegio" : "Aan of uit"}"><input type="checkbox" data-plugaan="${esc(p.id)}" ${p.aan ? "checked" : ""} ${p.geblokkeerd ? "disabled" : ""} aria-label="${esc(p.naam)} aan of uit"><span></span></label></div>
-        ${p.panelen?.length ? `<div class="plugdetail rij" style="gap:6px;flex-wrap:wrap">${p.panelen.map(x => `<button class="knop tweede klein" data-ga="paneel/${esc(p.id)}/${esc(x.id)}">Openen: ${esc(x.titel)}</button>`).join("")}</div>` : ""}
-        ${p.instellingen.length && p.plek !== "koppelingen" ? `<details class="plugdetail"><summary>Instellingen</summary>${pluginFormulier(p)}</details>` : ""}
-        ${p.instellingen.length && p.plek === "koppelingen" ? `<div class="plugdetail zacht klein" style="padding:0 20px 12px 74px">Instellen bij <a href="#/instellingen/koppelingen">Instellingen › Koppelingen</a></div>` : ""}
+        ${p.panelen?.length || (p.instellingen.length && p.aan) ? `<div class="plugdetail rij" style="gap:6px;flex-wrap:wrap">${(p.panelen || []).map(x => `<button class="knop tweede klein" data-ga="paneel/${esc(p.id)}/${esc(x.id)}">Openen: ${esc(x.titel)}</button>`).join("")}
+          ${p.instellingen.length && p.aan ? `<button class="knop stil klein" data-ga="instellingen/${p.plek === "koppelingen" ? "koppelingen" : "plugin/" + esc(p.id)}">${ico("inst")}Instellingen</button>` : ""}</div>` : ""}
       </div>`).join("")}</div>`
       : `<div class="kaart leeg"><b>Nog geen plugins</b>Kijk bij Ontdekken, of installeer een pakket dat je van iemand hebt gekregen.</div>`}</div>
-    <div class="sectie"><div class="kop"><h2>Ingebouwd</h2></div><div class="kaart lijst">${PLUGDATA.ingebouwd.filter(p => p.schakel !== "duel" || PLUGDATA.rechten).map(p => `<div class="regel">${plugLetter(p)}
-        <div class="wat"><b>${esc(p.naam)}</b><span>${esc(p.beschrijving)}</span></div>
-        ${p.instellingen_pagina ? `<button class="knop stil klein" data-ga="instellingen/${p.instellingen_pagina}">Instellen</button>` : ""}
-        ${p.kern ? `<span class="zacht klein">Altijd aan</span>` : `<label class="schakel"><input type="checkbox" data-plugin="${p.schakel}" ${PLUGINS_UIT.has(p.schakel) ? "" : "checked"} aria-label="${esc(p.naam)} aan of uit"><span></span></label>`}
-      </div>`).join("")}</div></div>`);
+    <p class="zacht klein" style="margin:18px 2px 0">Ingebouwde onderdelen zoals Planning en Leren zet je aan of uit bij <a href="#/instellingen/onderdelen">Instellingen › Onderdelen</a>.</p>`);
   bindFormulieren();
   $("#plugBestand").onchange = async e => {
     const f = e.target.files[0]; e.target.value = ""; if (!f || !await voorwaardenAkkoord()) return; const fd = new FormData(); fd.append("bestand", f);
@@ -1506,9 +1517,6 @@ function tekenGeinstalleerd() {
   $$("[data-plugaan]").forEach(c => c.onchange = async () => {
     try { const r = await post(`/api/plugins/${enc(c.dataset.plugaan)}/aan`, { aan: c.checked }); themaVernieuwen();
       if (r.herstart) melding("Herstart Collegio om deze plugin te " + (c.checked ? "laden" : "stoppen")); await laadPluginData(); tekenGeinstalleerd(); } catch (e) { fout(e); c.checked = !c.checked; }
-  });
-  $$("[data-plugin]").forEach(c => c.onchange = async () => {
-    try { await post("/api/plugins", { naam: c.dataset.plugin, aan: c.checked }); await laadPlugins(); melding(`Staat ${c.checked ? "aan" : "uit"}`); } catch (e) { fout(e); c.checked = !c.checked; }
   });
   $$("[data-plugmenu]").forEach(b => b.onclick = () => {
     const p = PLUGDATA.lijst.find(x => x.id === b.dataset.plugmenu);
@@ -2079,6 +2087,20 @@ function paletBasis(q) {
       ["Nu ophalen uit Canvas en Panopto", "ververs", () => post("/api/ophalen").then(() => melding("Zoeken naar nieuwe bestanden…"))]]
       .filter(([t, , , s]) => past(t) || (s && past(s))).slice(0, l ? 6 : 12).map(([t, i, doe, s]) => ({ grp: "Ga naar", t, s: s || "", i, doe })));
   }
+  if (!PALET.vak && l.length >= 2) {   // instellingen zijn ook te vinden, ook op woorden die niet in de titel staan
+    const INST = [["Taal van de app", "algemeen", "taal vertalen engels duits language samenvatting"], ["Thema en uiterlijk", "algemeen", "thema kleur donker uiterlijk lettertype"],
+      ["Indeling en zijbalk", "algemeen", "indeling zijbalk dashboard inklappen blokken volgorde"], ["Welke vakken actief zijn", "vakken", "vak actief inactief doorzoeken"],
+      ["Canvas-vak koppelen", "vakken", "canvas vak koppelen course"], ["Panopto-map per vak", "vakken", "panopto map opnames vak week"],
+      ["Inloggen bij Canvas", "koppelingen", "canvas inloggen uitgelogd login"], ["Inloggen bij Panopto", "koppelingen", "panopto inloggen uitgelogd login erna"],
+      ["Claude Desktop koppelen", "koppelingen", "claude desktop mcp koppelen"], ["Wat Claude mag", "claude", "claude uit lezen privacy toegang"],
+      ["Schrijfstijl van samenvattingen", "schrijfstijl", "schrijfstijl stijl samenvatting toon lengte voorbeelden"], ["Onderdelen aan of uit", "onderdelen", "planning leren rooster onderdeel uitzetten"],
+      ["Automatisch ophalen", "automatisch", "automatisch ophalen controleren windows opstarten"], ["Rekenkracht voor transcriberen", "computer", "transcriptie videokaart gpu snelheid model"],
+      ["Activiteit", "activiteit", "logboek activiteit geschiedenis"], ["Ontwikkelaarsmodus", "ontwikkelaar", "ontwikkelaar sleutel plugin maken"], ["Over Collegio", "over", "versie licentie over"]];
+    for (const p of (PLUGDATA?.lijst || []).filter(x => x.waar !== "ingebouwd" && x.aan && x.instellingen.length))
+      INST.push([`Instellingen van ${p.naam}`, `plugin/${p.id}`, `${p.naam} ${p.instellingen.map(x => x.label).join(" ")}`]);
+    uit.push(...INST.filter(([t, , w]) => past(t) || w.split(" ").some(x => x.startsWith(l)) || past(w)).slice(0, 5)
+      .map(([t, sec]) => ({ grp: "Instellingen", t, s: "Instellingen", i: "inst", doe: () => ga("instellingen/" + sec) })));
+  }
   for (const v of VAKKEN) if (!PALET.vak || v.naam === PALET.vak) for (const s of v.samenvattingen) {
     const naam = svNaam(s.niveau, s.sleutel);
     if (l && past(`${v.naam} ${naam} samenvatting`)) uit.push({ grp: "Samenvattingen", t: naam, s: v.naam, i: "doc", doe: () => openLezer(v.naam, s.niveau, s.sleutel) });
@@ -2147,15 +2169,68 @@ $("#main").addEventListener("scroll", () => {   // zwevende knop klapt in tijden
 
 /* ================= INSTELLINGEN ================= */
 let STIJLVAK = "";
+const INST_GROEPEN = () => [
+  ["", [["algemeen", "Algemeen"], ["vakken", "Vakken"], ["koppelingen", "Koppelingen"]]],
+  ["Studeren", [["claude", "Claude"], ["schrijfstijl", "Schrijfstijl"], ["onderdelen", "Onderdelen"]]],
+  ["Deze computer", [["automatisch", "Automatisch"], ["computer", "Rekenkracht"], ["activiteit", "Activiteit"]]],
+  ["Plugins", (PLUGDATA?.lijst || []).filter(p => p.waar !== "ingebouwd" && p.aan && p.instellingen.length && !p.fouten.length)
+    .map(p => [`plugin/${p.id}`, p.naam])],
+  ["", [["ontwikkelaar", "Ontwikkelaar"], ["over", "Over Collegio"]]]];
 function tekenInstellingen() {
-  const sec = ROUTE.arg || "koppelingen";
-  const secties = { koppelingen: "Koppelingen", automatisch: "Automatisch", computer: "Computer", claude: "Claude", schrijfstijl: "Schrijfstijl", activiteit: "Activiteit", ontwikkelaar: "Ontwikkelaar", over: "Over Collegio" };
-  naTeken.push(() => ({ koppelingen: initKoppelingen, automatisch: initAutomatisch, computer: initComputer, claude: initClaude, ontwikkelaar: initOntwikkelaar, schrijfstijl: initStijl, activiteit: initActiviteit, over: () => {} })[sec]?.());
+  const sec = ROUTE.arg || "algemeen";
+  if (!PLUGDATA) naTeken.push(() => laadPluginData().then(() => ROUTE.pagina === "instellingen" && toon()).catch(() => {}));
+  const init = { algemeen: initAlgemeen, vakken: initKoppelingen, koppelingen: initKoppelingen, automatisch: initAutomatisch, computer: initComputer,
+    claude: initClaude, ontwikkelaar: initOntwikkelaar, schrijfstijl: initStijl, activiteit: initActiviteit, onderdelen: initOnderdelen };
+  naTeken.push(() => sec.startsWith("plugin/") ? bindFormulieren() : init[sec]?.());
+  const html = sec.startsWith("plugin/") ? htmlPluginInstellingen(sec.slice(7)) : ({ algemeen: htmlAlgemeen, vakken: htmlVakken, koppelingen: htmlKoppelingen,
+    automatisch: htmlAutomatisch, computer: htmlComputer, claude: htmlClaude, onderdelen: htmlOnderdelen,
+    ontwikkelaar: () => `<div id="ontwInhoud"><div class="kaart skelet" style="height:200px"></div></div>`, schrijfstijl: htmlStijl, activiteit: htmlActiviteit, over: htmlOver })[sec]?.() || "";
   return `<div class="paginakop"><div><h1>Instellingen</h1></div></div>
     <div class="inst">
-      <div class="instnav">${Object.entries(secties).map(([k, t]) => `<button class="${k === sec ? "actief" : ""}" data-ga="instellingen/${k}">${t}</button>`).join("")}</div>
-      <div data-tabinhoud>${({ koppelingen: htmlKoppelingen, automatisch: htmlAutomatisch, computer: htmlComputer, claude: htmlClaude, ontwikkelaar: () => `<div id="ontwInhoud"><div class="kaart skelet" style="height:200px"></div></div>`, schrijfstijl: htmlStijl, activiteit: htmlActiviteit, over: htmlOver })[sec]?.() || ""}</div>
+      <div class="instnav">${INST_GROEPEN().filter(([, l]) => l.length).map(([kop, l]) => `${kop ? `<div class="instgroep">${esc(kop)}</div>` : `<div class="instgroep leeg"></div>`}${l.map(([k, t]) =>
+        `<button class="${k === sec ? "actief" : ""}" data-ga="instellingen/${esc(k)}">${esc(t)}</button>`).join("")}`).join("")}</div>
+      <div data-tabinhoud>${html}</div>
     </div>`;
+}
+const plugMet = f => (PLUGDATA?.lijst || []).filter(p => p.waar !== "ingebouwd" && p.aan && !p.fouten.length && f(p));
+function htmlAlgemeen() {
+  const taal = plugMet(p => p.talen)[0], themas = plugMet(p => p.soort === "thema"), indeling = plugMet(p => p.vrije_indeling)[0];
+  return `<div class="kaart blok"><h2>Taal</h2>
+      ${taal ? `<p class="zacht klein" style="margin:2px 0 12px">De taal van de app en van nieuwe samenvattingen. Je eigen teksten blijven zoals ze zijn.</p>${pluginFormulier(taal)}`
+        : `<p class="zacht klein" style="margin:2px 0 12px">Collegio is in het Nederlands. Met de plugin Talen zet je de app (en nieuwe samenvattingen) in een andere taal.</p>
+        <button class="knop tweede klein" data-ga="plugins/ontdekken">Talen zoeken in de winkel</button>`}</div>
+    <div class="kaart blok"><h2>Uiterlijk</h2>
+      <p class="zacht klein" style="margin:2px 0 6px">${themas.length ? "Actief thema" : "Je gebruikt het standaardthema. Een ander thema vind je in de winkel."}</p>
+      ${themas.length ? `<div class="lijst">${themas.map(p => `<div class="regel" style="padding:10px 0">${plugLetter(p)}<div class="wat"><b>${esc(p.naam)}</b><span>${esc(p.beschrijving)}</span></div>
+        ${p.instellingen.length ? `<button class="knop tweede klein" data-ga="instellingen/plugin/${esc(p.id)}">Aanpassen</button>` : ""}</div>`).join("")}</div>` : ""}
+      <div class="rij" style="gap:8px;margin-top:12px"><button class="knop tweede klein" data-ga="plugins/ontdekken">Thema's ontdekken</button></div></div>
+    <div class="kaart blok"><h2>Indeling</h2>
+      ${indeling ? `<p class="zacht klein" style="margin:2px 0 12px">Bepaal zelf wat waar staat op je dashboard, in de zijbalk en in de bovenbalk.</p>
+        ${(indeling.panelen || []).map(x => `<button class="knop tweede klein" data-ga="paneel/${esc(indeling.id)}/${esc(x.id)}">Indeling aanpassen</button>`).join("")}`
+        : `<p class="zacht klein" style="margin:2px 0 12px">Met de plugin Eigen indeling zet je blokken waar je wilt, verberg je wat je niet gebruikt en kies je hoe de zijbalk eruitziet.</p>
+        <button class="knop tweede klein" data-ga="plugins/ontdekken">Eigen indeling zoeken in de winkel</button>`}
+      <p class="zacht klein" style="margin:12px 0 0">De zijbalk klap je altijd in of uit met de knop naast het logo, of met <kbd>Ctrl</kbd>+<kbd>\\</kbd>.</p></div>`;
+}
+function initAlgemeen() { bindFormulieren(() => ROUTE.pagina === "instellingen" && toon()); }
+function htmlPluginInstellingen(pid) {
+  const p = (PLUGDATA?.lijst || []).find(x => x.id === pid);
+  if (!p) return `<div class="kaart leeg"><b>Deze plugin staat er niet (meer)</b>Misschien is hij uitgezet of verwijderd. <a href="#/plugins">Naar Plugins</a></div>`;
+  return `<div class="kaart blok"><div class="koppelkop">${plugLetter(p)}<div class="wat"><h2>${esc(p.naam)}</h2><span class="zacht klein">${esc(p.beschrijving)}${p.maker?.naam ? ` · door ${esc(p.maker.naam)}` : ""}</span></div></div>
+      <div style="margin-top:16px">${pluginFormulier(p)}</div></div>
+    <div class="rij" style="gap:8px">${(p.panelen || []).map(x => `<button class="knop tweede klein" data-ga="paneel/${esc(p.id)}/${esc(x.id)}">Openen: ${esc(x.titel)}</button>`).join("")}
+      <button class="knop stil klein" data-ga="plugins">Plugins beheren</button></div>`;
+}
+const htmlOnderdelen = () => `<div class="kaart blok"><h2>Onderdelen van Collegio</h2>
+    <p class="zacht klein" style="margin:2px 0 8px">Gebruik je iets niet, zet het dan uit. Het verdwijnt uit het menu en van het dashboard; je gegevens blijven bewaard.</p>
+    <div class="lijst">${(PLUGDATA?.ingebouwd || []).filter(p => p.schakel !== "duel" || PLUGDATA.rechten).map(p => `<div class="regel">${plugLetter(p)}
+      <div class="wat"><b>${esc(p.naam)}</b><span>${esc(p.beschrijving)}</span></div>
+      ${p.instellingen_pagina ? `<button class="knop stil klein" data-ga="instellingen/${p.instellingen_pagina}">Instellen</button>` : ""}
+      ${p.kern ? `<span class="zacht klein">Altijd aan</span>` : `<label class="schakel"><input type="checkbox" data-plugin="${p.schakel}" ${PLUGINS_UIT.has(p.schakel) ? "" : "checked"} aria-label="${esc(p.naam)} aan of uit"><span></span></label>`}
+    </div>`).join("")}</div></div>`;
+function initOnderdelen() {
+  $$("[data-plugin]").forEach(c => c.onchange = async () => {
+    try { await post("/api/plugins", { naam: c.dataset.plugin, aan: c.checked }); await laadPlugins(); melding(`Staat ${c.checked ? "aan" : "uit"}`); } catch (e) { fout(e); c.checked = !c.checked; }
+  });
 }
 async function initOntwikkelaar() {
   const el = $("#ontwInhoud"); if (!el) return;
@@ -2239,10 +2314,6 @@ const htmlKoppelingen = () => `<div id="plugKoppelingen"></div>
     <div class="regel" style="padding:4px 0"><div class="wat"><b id="claudeKopStatus">Controleren…</b><span id="claudeKopUitleg"></span></div>
       <button class="knop" id="claudeKoppel">Koppelen</button></div>
     <pre id="claudeKopFout" class="zacht klein" style="display:none;white-space:pre-wrap;background:#f7f8fa;border-radius:10px;padding:10px 12px;margin-top:10px"></pre></div>
-  <div class="kaart blok"><h2>Welke vakken doorzoeken</h2>
-    <p class="zacht klein" style="margin:2px 0 10px">Alleen actieve vakken worden bij het ophalen in Canvas en Panopto doorzocht. Een inactief vak blijft gewoon in de app staan, met alles wat erin zit; via het vak kun je het nog los ophalen.</p>
-    <div class="lijst">${VAKKEN.map(v => `<label class="regel" style="padding:10px 0;cursor:pointer"><div class="wat"><b>${esc(v.naam)}</b><span>${v.actief === false ? "Inactief" : "Actief"}${v.canvas_course_id ? " · Canvas" : ""}${v.panopto_url ? " · Panopto" : ""}</span></div>
-      <span class="schakelaar"><input type="checkbox" data-actief="${esc(v.naam)}" ${v.actief === false ? "" : "checked"}><span></span></span></label>`).join("")}</div></div>
   <div class="kaart blok">
     <div class="koppelkop"><span class="logo" style="background:#e4572e">C</span><div class="wat"><h2>Canvas</h2><span class="zacht klein" id="cvStatus">Status controleren…</span></div>
       <button class="knop" id="cvLogin">Inloggen</button></div>
@@ -2250,17 +2321,25 @@ const htmlKoppelingen = () => `<div id="plugKoppelingen"></div>
     <details style="margin-top:10px"><summary class="zacht klein" style="cursor:pointer">Ander Canvas-adres</summary>
       <div class="rij" style="margin-top:8px; max-width:460px"><input type="url" id="cvUrl"><button class="knop tweede" id="cvUrlOpslaan">Opslaan</button></div></details>
   </div>
+  <div class="kaart blok">
+    <div class="koppelkop"><span class="logo" style="background:#2b7a3d">P</span><div class="wat"><h2>Panopto</h2><span class="zacht klein" id="ppStatus">Status controleren…</span></div>
+      <button class="knop" id="ppLogin">Inloggen</button></div>
+    <p class="zacht klein" style="margin:14px 0 0">Kies in het venster <i>Sign in</i> en log in met je ERNA-account. Welke map bij welk vak hoort, stel je in bij <a href="#/instellingen/vakken">Vakken</a>.</p>
+  </div>`;
+const htmlVakken = () => `  <div class="kaart blok"><h2>Welke vakken doorzoeken</h2>
+    <p class="zacht klein" style="margin:2px 0 10px">Alleen actieve vakken worden bij het ophalen in Canvas en Panopto doorzocht. Een inactief vak blijft gewoon in de app staan, met alles wat erin zit; via het vak kun je het nog los ophalen.</p>
+    <div class="lijst">${VAKKEN.map(v => `<label class="regel" style="padding:10px 0;cursor:pointer"><div class="wat"><b>${esc(v.naam)}</b><span>${v.actief === false ? "Inactief" : "Actief"}${v.canvas_course_id ? " · Canvas" : ""}${v.panopto_url ? " · Panopto" : ""}</span></div>
+      <span class="schakelaar"><input type="checkbox" data-actief="${esc(v.naam)}" ${v.actief === false ? "" : "checked"}><span></span></span></label>`).join("")}</div></div>
   <div class="kaart blok"><div class="rij" style="justify-content:space-between"><div><h2>Canvas-vakken koppelen</h2>
       <p class="zacht klein" style="margin:2px 0 0">Kies bij elk Canvas-vak het vak in Collegio. Slides en bestanden komen dan vanzelf in de juiste week.</p></div>
       <button class="knop tweede" id="cvLaad">Vakken laden</button></div>
     <table class="cv" id="cvTabel"></table></div>
-  <div class="kaart blok">
-    <div class="koppelkop"><span class="logo" style="background:#2b7a3d">P</span><div class="wat"><h2>Panopto</h2><span class="zacht klein" id="ppStatus">Status controleren…</span></div>
-      <button class="knop" id="ppLogin">Inloggen</button></div>
-    <p class="zacht klein" style="margin:14px 0 6px">Kies in het venster <i>Sign in</i> en log in met je ERNA-account. Per vak stel je de Panopto-map in:</p>
+  <div class="kaart blok"><h2>Panopto-map per vak</h2>
+    <p class="zacht klein" style="margin:2px 0 6px">In deze map zoekt Collegio naar de opnames van het vak.</p>
     <div class="lijst">${VAKKEN.map(v => `<div class="regel" style="padding:10px 0"><div class="wat"><b>${esc(v.naam)}</b><span>${v.panopto_url ? "Map ingesteld" + (v.week1_start ? ` · week 1 begint ${datum(v.week1_start, { day: "numeric", month: "long" })}` : "") : "Nog geen map"}</span></div>
       <button class="knop tweede klein" data-vakinst="${esc(v.naam)}">${v.panopto_url ? "Wijzigen" : "Instellen"}</button></div>`).join("")}</div>
-  </div>`;
+  </div>
+`;
 async function claudeKoppelingTonen(r) {
   const st = $("#claudeKopStatus"); if (!st) return;
   st.textContent = r.gekoppeld ? "Gekoppeld" : "Nog niet gekoppeld";
@@ -2272,7 +2351,7 @@ async function claudeKoppelingTonen(r) {
   const f = $("#claudeKopFout"); f.style.display = r.fouten ? "" : "none"; f.textContent = r.fouten ? "Laatste fouten volgens Claude Desktop:\n" + r.fouten : "";
 }
 async function initKoppelingen() {
-  api("/api/claude/koppeling").then(claudeKoppelingTonen).catch(() => {});
+  if ($("#claudeKopStatus")) api("/api/claude/koppeling").then(claudeKoppelingTonen).catch(() => {});
   laadPluginData().then(d => {   // koppelingen uit plugins (bijv. Moodle, Brightspace) krijgen hier hun eigen kaart
     const el = $("#plugKoppelingen"); if (!el) return;
     el.innerHTML = d.lijst.filter(p => p.aan && p.plek === "koppelingen" && !p.fouten.length).map(p => `<div class="kaart blok">
@@ -2294,12 +2373,12 @@ async function initKoppelingen() {
   const pp = async () => { try { const s = await api("/api/panopto/status");
       $("#ppStatus").innerHTML = s.ingelogd ? `<span class="pil goed">${ico("vink")}Ingelogd</span> bij ${esc(s.basis.replace("/Panopto", "").replace("https://", ""))}` : s.taken?.inloggen === "bezig" ? `<span class="pil waarsch">Wachten op inloggen in het Edge-venster…</span>`
         : `<span class="pil neutraal">Niet ingelogd</span> ${s.reden && !/niet ingelogd|nog niet/i.test(s.reden) ? esc(s.reden) : ""}`; $("#ppLogin").textContent = s.ingelogd ? "Opnieuw inloggen" : "Inloggen"; } catch (e) { $("#ppStatus").textContent = e.message; } };
-  cv(); pp();
+  if ($("#cvStatus")) cv(); if ($("#ppStatus")) pp();
   const wachtOpLogin = f => { const t = setInterval(async () => { if (!$("#cvStatus")) return clearInterval(t); const s = await api("/api/status"); await f(); if (s.taken.inloggen !== "bezig") clearInterval(t); }, 3000); };
-  $("#cvUrlOpslaan").onclick = async () => { try { await post("/api/canvas/url", { url: $("#cvUrl").value }); melding("Opgeslagen"); cv(); } catch (e) { fout(e); } };
-  $("#cvLogin").onclick = async () => { try { await post("/api/canvas/url", { url: $("#cvUrl").value }); await post("/api/canvas/inloggen"); melding("Er opent een Edge-venster…"); wachtOpLogin(cv); } catch (e) { fout(e); } };
-  $("#ppLogin").onclick = async () => { try { await post("/api/panopto/inloggen"); melding("Er opent een Edge-venster…"); wachtOpLogin(pp); } catch (e) { fout(e); } };
-  $("#cvLaad").onclick = async () => {
+  if ($("#cvUrlOpslaan")) $("#cvUrlOpslaan").onclick = async () => { try { await post("/api/canvas/url", { url: $("#cvUrl").value }); melding("Opgeslagen"); cv(); } catch (e) { fout(e); } };
+  if ($("#cvLogin")) $("#cvLogin").onclick = async () => { try { await post("/api/canvas/url", { url: $("#cvUrl").value }); await post("/api/canvas/inloggen"); melding("Er opent een Edge-venster…"); wachtOpLogin(cv); } catch (e) { fout(e); } };
+  if ($("#ppLogin")) $("#ppLogin").onclick = async () => { try { await post("/api/panopto/inloggen"); melding("Er opent een Edge-venster…"); wachtOpLogin(pp); } catch (e) { fout(e); } };
+  if ($("#cvLaad")) $("#cvLaad").onclick = async () => {
     $("#cvTabel").innerHTML = `<tr><td class="zacht"><span class="draai"></span> Laden…</td></tr>`;
     try {
       const lijst = await api("/api/canvas/vakken");

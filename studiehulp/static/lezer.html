@@ -74,6 +74,7 @@
   aside.rechts { border-left: 1px solid var(--lijn); background: color-mix(in srgb, var(--paneel) 60%, transparent); transition: transform .35s var(--zacht-ease), opacity .35s; }
   body.focus aside.links, body.focus aside.rechts { opacity: 0; pointer-events: none; }
   body.focus aside.rechts { transform: translateX(30px); }
+  html, body { overflow-x: clip; }   /* het wegschuivende zijpaneel mag geen horizontale scrollbalk geven */
   @media (max-width: 1200px) {
     .indeling { grid-template-columns: 0 minmax(0, 1fr) 0; }
     aside.links { display: none; }
