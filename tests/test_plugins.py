@@ -278,6 +278,23 @@ P.zet_aan(con, basis, "tester.vrij", True)
 P.zet_vrije_indeling(con, basis, "tester.vrij", {"menu": {"volgorde": ["planning", "leren"]}})
 assert P.indeling(con, basis)["menu"]["volgorde"][:2] == ["planning", "leren"], P.indeling(con, basis)
 P.verwijder(con, basis, "tester.vrij")
+# 1.4: vrij raster, zijbalk en bovenbalk
+goed = {"dashboard": {"raster": True, "breedte": {"vandaag": 7, "paneel:x.y/z": 5}, "hoogte": {"paneel:x.y/z": 300}, "afstand": 12,
+                      "paginabreedte": "breed", "verberg": ["kop"]},
+        "menu": {"volgorde": ["vakken", "dashboard", "instellingen"], "verberg": ["merk", "panelen", "toevoegen"], "panelen": "lijst", "vakken": "compact"},
+        "zijbalk": {"kant": "rechts", "breedte": 220, "ingeklapt": True}, "bovenbalk": {"zoeken": "midden"}}
+assert not P._controleer_indeling(goed, set(), set()), P._controleer_indeling(goed, set(), set())
+for fout in ({"dashboard": {"breedte": {"vandaag": 13}}}, {"dashboard": {"verberg": ["aandacht"]}}, {"menu": {"verberg": ["plugins"]}},
+             {"zijbalk": {"breedte": 900}}, {"bovenbalk": {"zoeken": "onder"}}, {"dashboard": {"paginabreedte": "reus"}}, {"kleur": 1}):
+    assert P._controleer_indeling(fout, set(), set()), fout
+P.installeer_pakket(con, basis, P.pak_in(vrij))
+P.zet_aan(con, basis, "tester.vrij", True)
+P.zet_vrije_indeling(con, basis, "tester.vrij", goed)
+I = P.indeling(con, basis)
+assert I["zijbalk"] == {"kant": "rechts", "breedte": 220, "ingeklapt": True} and I["bovenbalk"]["zoeken"] == "midden"
+assert I["dashboard"]["raster"] and I["dashboard"]["breedte"]["vandaag"] == 7 and I["menu"]["panelen"] == "lijst", I
+P.verwijder(con, basis, "tester.vrij")
+assert P.indeling(con, basis)["menu"]["panelen"] == "pictogrammen" and not P.indeling(con, basis)["dashboard"]["raster"]
 print("Opslag en vrije indeling: ok")
 
 taal = maak(TMP / "bron" / "taal", {**BASIS, "id": "tester.taal", "soort": "uitbreiding", "collegio": ">=1.3",
