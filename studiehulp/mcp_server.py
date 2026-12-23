@@ -36,6 +36,15 @@ Regels:
 5. Nieuwe oefenvragen: toetsniveau, mix van kennisvragen, toepassingsvragen en korte casussen; met modelantwoord,
    toelichting en bronnen; opslaan met sla_vragen_op. Zijn er oefentoetsen (oefentoetsen), lees die eerst en
    stem vraagvorm, moeilijkheid en type casus daarop af.
+9. Begeleide vragen (voor 'Begeleid oefenen' in de app): leg eerst met sla_leerlijn_op de volgorde van de
+   onderwerpen vast zoals een docent de stof zou opbouwen (eerst de begrippen en het kader, dan de regels, dan
+   de toepassing), elk met een inleiding van twee à drie zinnen en een leerdoel. Geef daarna bij sla_vragen_op per
+   vraag een niveau (1 = basis/herkennen, 2 = toepassen, 3 = tentamenniveau) en, waar dat helpt, stappen: de
+   denkstappen die een docent op het bord zou zetten, elk met een deelvraag, eventueel een hint, het antwoord op
+   die stap en zo nodig een uitleg. Een voorbeeld is een korte, nieuwe situatie die het principe laat zien.
+   Uitleg (toelichting, uitleg per stap, uitleg per optie) is een TOEVOEGING: schrijf hem alleen als hij iets
+   toevoegt wat niet al uit de vraag of het antwoord blijkt, zoals waarom een aantrekkelijke fout optie niet
+   klopt of welk onderscheid de vraag test. Voegt hij niets toe, laat hem dan leeg. Geen vulzinnen.
 8. Syllabus, weekschema en topic tree staan meestal bij 'week onbekend' (week 0): haal week_materiaal(vak, 0)
    op voordat je onderwerpen vastlegt of een totaalsamenvatting maakt, en volg de indeling, leerdoelen en
    tentamenstof die daarin staan.
@@ -62,7 +71,7 @@ R4. Casus en invulcasus: werk juridisch zoals het tentamen vraagt: welk artikel,
 mcp = MCPServer("studiehulp", instructions=INSTRUCTIES)
 
 # Tools die iets in Collegio opslaan of wijzigen. In de stand 'lezen' weigert Collegio deze.
-SCHRIJF_TOOLS = {"sla_samenvatting_op", "stel_onderwerpen_in", "voeg_jargon_toe", "sla_vragen_op", "registreer_antwoord",
+SCHRIJF_TOOLS = {"sla_samenvatting_op", "stel_onderwerpen_in", "voeg_jargon_toe", "sla_vragen_op", "sla_leerlijn_op", "registreer_antwoord",
                  "sla_oefenstuk_op", "sla_arresten_op", "sla_planning_op", "nieuwe_plugin", "plugin_schrijf"}
 UIT_TEKST = ("De koppeling met Claude staat uit in Collegio. De student kan hem aanzetten via "
              "Collegio › Instellingen › Claude. Tot die tijd geeft Collegio geen studiemateriaal aan Claude.")
@@ -268,8 +277,19 @@ def voeg_jargon_toe(vak: str, termen: list[str]) -> str:
 @mcp.tool()
 def sla_vragen_op(vak: str, vragen: list[dict[str, Any]]) -> str:
     """Sla oefenvragen op. Elk item: {"vraag", "antwoord", optioneel "soort" (open|mc|casus), "opties" (lijst, bij mc),
-    "toelichting", "bronnen" (bijv. "[W3-A1 12:30]"), "week", "onderwerp"}."""
+    "toelichting", "bronnen" (bijv. "[W3-A1 12:30]"), "week", "onderwerp"}.
+    Voor begeleid oefenen (zie regel 9) ook: "niveau" (1-3), "kern" (wat de vraag test, één zin),
+    "stappen" ([{"vraag", "hint", "antwoord", "uitleg"}]), "voorbeeld" (tekst) en bij mc "uitleg_per_optie"
+    (lijst even lang als de opties; leeg laten waar niets toe te voegen is)."""
     return _met_db(materiaal.sla_vragen_op, vak, vragen)
+
+
+@mcp.tool()
+def sla_leerlijn_op(vak: str, onderwerpen: list[dict[str, Any]]) -> str:
+    """Leg de volgorde vast waarin een docent de onderwerpen van een vak zou behandelen, voor Begeleid oefenen.
+    Elk item: {"onderwerp" (precies zoals bij de vragen), "volgorde" (1, 2, ...), "week", "inleiding" (2-3 zinnen:
+    waar gaat dit over en waarom eerst), "leerdoel" (wat je na dit onderwerp kunt)}."""
+    return _met_db(materiaal.sla_leerlijn_op, vak, onderwerpen)
 
 
 @mcp.tool()

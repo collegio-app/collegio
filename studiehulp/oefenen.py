@@ -47,6 +47,16 @@ CREATE TABLE IF NOT EXISTS oefen_badges (
     code TEXT PRIMARY KEY,
     tijd TEXT NOT NULL
 );
+-- Leerlijn per vak: de volgorde waarin een docent de onderwerpen zou behandelen, met een korte inleiding.
+CREATE TABLE IF NOT EXISTS leerlijn (
+    vak_id INTEGER NOT NULL REFERENCES vakken(id) ON DELETE CASCADE,
+    onderwerp TEXT NOT NULL,
+    volgorde INTEGER NOT NULL DEFAULT 0,
+    week INTEGER,
+    inleiding TEXT NOT NULL DEFAULT '',
+    leerdoel TEXT NOT NULL DEFAULT '',
+    PRIMARY KEY (vak_id, onderwerp)
+);
 """
 
 BADGES = {
@@ -70,6 +80,8 @@ def zorg_voor_schema(con: sqlite3.Connection) -> None:
     kolommen = {r[1] for r in con.execute("PRAGMA table_info(vragen)")}
     if "herkomst" not in kolommen:
         con.execute("ALTER TABLE vragen ADD COLUMN herkomst TEXT")
+    if "begeleiding" not in kolommen:   # stappen, voorbeeld, uitleg per optie en niveau voor begeleid oefenen (JSON)
+        con.execute("ALTER TABLE vragen ADD COLUMN begeleiding TEXT")
     con.execute("CREATE INDEX IF NOT EXISTS vragen_herkomst ON vragen(vak_id, herkomst)")
     con.commit()
 
@@ -205,7 +217,74 @@ def _als_kaart(r: sqlite3.Row, vaknaam: str) -> dict:
         soort = "open"          # opties en antwoord passen niet bij elkaar: dan maar zelf beoordelen
     return {"id": r["id"], "vak": vaknaam, "week": r["week"], "onderwerp": r["onderwerp"], "soort": soort,
             "vraag": r["vraag"], "opties": opties if soort == "mc" else [], "juist": juist,
-            "antwoord": r["antwoord"], "toelichting": r["toelichting"], "bronnen": r["bronnen"], "doos": r["doos"]}
+            "antwoord": r["antwoord"], "toelichting": r["toelichting"], "bronnen": r["bronnen"], "doos": r["doos"],
+            "begeleiding": _begeleiding(r, len(opties) if soort == "mc" else 0)}
+
+
+def _begeleiding(r: sqlite3.Row, n_opties: int) -> dict | None:
+    """Alleen wat er echt is: lege stappen, uitleg of voorbeelden laten we weg in plaats van ze op te vullen."""
+    try:
+        b = json.loads(r["begeleiding"] or "null") if "begeleiding" in r.keys() else None
+    except ValueError:
+        b = None
+    if not isinstance(b, dict):
+        return None
+    stappen = [{k: str(x.get(k) or "").strip() for k in ("vraag", "hint", "antwoord", "uitleg")}
+               for x in b.get("stappen") or [] if isinstance(x, dict) and (x.get("vraag") or x.get("antwoord"))]
+    per_optie = [str(x or "").strip() for x in (b.get("uitleg_per_optie") or [])][:n_opties] if n_opties else []
+    uit = {"niveau": b.get("niveau") if b.get("niveau") in (1, 2, 3) else None, "stappen": stappen,
+           "voorbeeld": str(b.get("voorbeeld") or "").strip(), "kern": str(b.get("kern") or "").strip(),
+           "uitleg_per_optie": per_optie if any(per_optie) else []}
+    return uit if any([uit["niveau"], stappen, uit["voorbeeld"], uit["kern"], uit["uitleg_per_optie"]]) else None
+
+
+def begeleid(con: sqlite3.Connection, bereik: dict) -> dict:
+    """Vragen per onderwerp, in de volgorde waarin een docent de stof zou behandelen: eerst de leerlijn van het vak
+    (als Claude die heeft vastgelegd), anders op week. Binnen een onderwerp van basis naar tentamenniveau."""
+    synchroniseer_samenvattingen(con)
+    zorg_voor_schema(con)
+    waar, params = bereik_filter(bereik)
+    rijen = con.execute(f"""SELECT q.*, k.naam AS vaknaam FROM vragen q JOIN vakken k ON k.id = q.vak_id WHERE {waar}""", params).fetchall()
+    lijn = {(r["vaknaam"], r["onderwerp"]): r for r in con.execute(
+        "SELECT l.*, k.naam AS vaknaam FROM leerlijn l JOIN vakken k ON k.id = l.vak_id")}
+    groepen: dict[tuple, dict] = {}
+    for r in rijen:
+        k = _als_kaart(r, r["vaknaam"])
+        ond = (r["onderwerp"] or "").strip() or (f"Week {r['week']}" if r["week"] is not None else "Overig")
+        g = groepen.setdefault((r["vaknaam"], ond), {"vak": r["vaknaam"], "onderwerp": ond, "weken": set(), "vragen": []})
+        if r["week"] is not None:
+            g["weken"].add(r["week"])
+        g["vragen"].append(k)
+    uit = []
+    for (vak, ond), g in groepen.items():
+        l = lijn.get((vak, ond))
+        weken = sorted(g["weken"])
+        niveau = lambda k: (k["begeleiding"] or {}).get("niveau") or (2 if k["soort"] == "open" else 1)  # noqa: E731
+        g["vragen"].sort(key=lambda k: (niveau(k), k["soort"] == "casus", k["week"] if k["week"] is not None else 99, k["id"]))
+        uit.append({"vak": vak, "onderwerp": ond, "week": l["week"] if l and l["week"] is not None else (weken[0] if weken else None),
+                    "volgorde": l["volgorde"] if l else None, "inleiding": l["inleiding"] if l else "", "leerdoel": l["leerdoel"] if l else "",
+                    "vragen": g["vragen"], "begeleid": sum(1 for k in g["vragen"] if k["begeleiding"] and k["begeleiding"]["stappen"])})
+    uit.sort(key=lambda o: (o["vak"], o["volgorde"] is None, o["volgorde"] if o["volgorde"] is not None else 0,
+                            o["week"] if o["week"] is not None else 99, o["onderwerp"].startswith(("Week ", "Overig")), o["onderwerp"]))
+    return {"onderwerpen": uit, "totaal": len(rijen)}
+
+
+def sla_leerlijn_op(con: sqlite3.Connection, vak_id: int, onderwerpen: list[dict]) -> int:
+    zorg_voor_schema(con)
+    n = 0
+    for i, o in enumerate(onderwerpen):
+        naam = str(o.get("onderwerp") or "").strip()
+        if not naam:
+            continue
+        week = o.get("week")
+        con.execute("""INSERT INTO leerlijn (vak_id, onderwerp, volgorde, week, inleiding, leerdoel) VALUES (?,?,?,?,?,?)
+                       ON CONFLICT(vak_id, onderwerp) DO UPDATE SET volgorde=excluded.volgorde, week=excluded.week,
+                       inleiding=excluded.inleiding, leerdoel=excluded.leerdoel""",
+                    (vak_id, naam, int(o.get("volgorde", i + 1)), int(week) if str(week).isdigit() else None,
+                     str(o.get("inleiding") or "").strip(), str(o.get("leerdoel") or "").strip()))
+        n += 1
+    con.commit()
+    return n
 
 
 def bereik_filter(bereik: dict) -> tuple[str, list]:

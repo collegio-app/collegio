@@ -445,6 +445,8 @@ INTERVAL_DAGEN = {1: 1, 2: 2, 3: 4, 4: 8, 5: 16}
 
 def sla_vragen_op(con: sqlite3.Connection, vak_naam: str, vragen: list[dict]) -> str:
     vak = db.vak_of_fout(con, vak_naam)
+    from . import oefenen
+    oefenen.zorg_voor_schema(con)
     vandaag = date.today().isoformat()
     ids = []
     for v in vragen:
@@ -454,14 +456,28 @@ def sla_vragen_op(con: sqlite3.Connection, vak_naam: str, vragen: list[dict]) ->
         if isinstance(opties, list):
             opties = json.dumps(opties, ensure_ascii=False)
         week = v.get("week")
+        begeleiding = {k: v[k] for k in ("niveau", "stappen", "voorbeeld", "uitleg_per_optie", "kern") if v.get(k)}
+        if begeleiding.get("niveau") is not None:
+            try:
+                begeleiding["niveau"] = max(1, min(3, int(begeleiding["niveau"])))
+            except (TypeError, ValueError):
+                begeleiding.pop("niveau")
         cur = con.execute(
             """INSERT INTO vragen (vak_id, week, onderwerp, soort, vraag, opties, antwoord, toelichting, bronnen,
-               volgende_keer, aangemaakt) VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+               volgende_keer, aangemaakt, begeleiding) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
             (vak["id"], int(week) if week not in (None, "") else None, v.get("onderwerp"), v.get("soort", "open"),
-             v["vraag"], opties, v["antwoord"], v.get("toelichting", ""), v.get("bronnen", ""), vandaag, db.nu()))
+             v["vraag"], opties, v["antwoord"], v.get("toelichting", ""), v.get("bronnen", ""), vandaag, db.nu(),
+             json.dumps(begeleiding, ensure_ascii=False) if begeleiding else None))
         ids.append(cur.lastrowid)
     con.commit()
     return f"{len(ids)} vragen opgeslagen (id {ids[0]}–{ids[-1]})." if ids else "Geen vragen ontvangen."
+
+
+def sla_leerlijn_op(con: sqlite3.Connection, vak_naam: str, onderwerpen: list[dict]) -> str:
+    from . import oefenen
+    vak = db.vak_of_fout(con, vak_naam)
+    n = oefenen.sla_leerlijn_op(con, vak["id"], onderwerpen)
+    return f"Leerlijn van {vak['naam']} opgeslagen: {n} onderwerpen."
 
 
 def oefenvragen(con: sqlite3.Connection, vak_naam: str, aantal: int = 5, week: int | None = None,

@@ -728,6 +728,7 @@ def lijst(con: sqlite3.Connection, basis: Path, ontwikkelaar: bool = False) -> l
             "fouten": fouten, "waarschuwingen": waarsch, "vorige": (m["vorige"] / pid).exists(),
             "icoon": f"/plugin-bestand/{pid}/{man['icoon']}" if man.get("icoon") else None,
             "sjablonen": [x.get("naam") for x in man.get("sjablonen", []) or []],
+            "talen": bool(man.get("talen")), "vrije_indeling": man.get("indeling") == {"vrij": True},
             "laadfout": LAADFOUTEN.get(pid),
         })
     return uit

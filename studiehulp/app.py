@@ -1655,6 +1655,14 @@ def _maak_app():
         finally:
             c.close()
 
+    @app.post("/api/oefen/begeleid")
+    def oefen_begeleid(data: dict):
+        c = con()
+        try:
+            return oefenen.begeleid(c, _bereik(data))
+        finally:
+            c.close()
+
     @app.post("/api/oefen/antwoord")
     def oefen_antwoord(data: dict):
         c = con()
