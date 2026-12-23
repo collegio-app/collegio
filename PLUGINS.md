@@ -1,6 +1,6 @@
 # Plugins maken voor Collegio
 
-Deze handleiding legt uit hoe je een plugin voor Collegio maakt. Een plugin is een map met een bestand `plugin.json` en eventueel andere bestanden, zoals afbeeldingen, een stylesheet of een paneel. Deze versie van de handleiding hoort bij **plugin-versie 1.3**.
+Deze handleiding legt uit hoe je een plugin voor Collegio maakt. Een plugin is een map met een bestand `plugin.json` en eventueel andere bestanden, zoals afbeeldingen, een stylesheet of een paneel. Deze versie van de handleiding hoort bij **plugin-versie 1.4**.
 
 Het uitgangspunt: je krijgt veel vrijheid in wat je bouwt, maar Collegio bewaakt altijd de grenzen. Een plugin kan het uiterlijk aanpassen, Claude sturen, meldingen geven, kaarten op het dashboard zetten en zelfs eigen schermen tonen, zonder dat hij ongemerkt bij gegevens of het internet kan.
 
@@ -206,7 +206,41 @@ De onderdelen:
 - **menu.verberg** – Onderdelen die uit het menu verdwijnen: `planning`, `leren` of `vakken`. Plugins en Instellingen blijven altijd zichtbaar, zodat de student een plugin altijd kan uitzetten.
 - **als** – Optioneel: de sleutel van een schakelaar uit je instellingen. De indeling geldt dan alleen als die schakelaar aan staat. Zo kan de student zelf kiezen.
 
-Hebben meerdere plugins een indeling, dan tellen verborgen blokken bij elkaar op. Voor volgorde, zones en kolommen geldt de plugin die als laatste is geladen. Plugins met een indeling krijgen het label **Indeling**.
+Sinds plugin-versie 1.4 kan er veel meer. Het blok `kop` (de begroeting met de knop Ophalen) kun je nu ook verplaatsen of verbergen.
+
+```json
+"indeling": {
+  "dashboard": {
+    "raster": true,
+    "volgorde": ["aandacht", "vandaag", "paneel:week", "beurt"],
+    "breedte": { "vandaag": 8, "paneel:week": 4 },
+    "hoogte": { "paneel:week": 320 },
+    "afstand": 14,
+    "paginabreedte": "breed"
+  },
+  "menu": { "volgorde": ["dashboard", "vakken", "planning"], "verberg": ["merk"], "panelen": "lijst", "vakken": "compact" },
+  "zijbalk": { "kant": "rechts", "breedte": 220, "ingeklapt": true },
+  "bovenbalk": { "zoeken": "links" }
+}
+```
+
+De nieuwe onderdelen:
+
+- **dashboard.raster** – Met `true` staan de blokken in een raster van 12 kolommen, in de volgorde van `volgorde`. Zones en kolommen tellen dan niet mee.
+- **dashboard.breedte** – Hoeveel van de 12 kolommen een blok breed is (1 tot 12), alleen in het raster.
+- **dashboard.hoogte** – De hoogte van een dashboardpaneel, van 80 tot 900 pixels.
+- **dashboard.afstand** – De ruimte tussen blokken, van 4 tot 48 pixels.
+- **dashboard.paginabreedte** – `smal`, `normaal`, `breed` of `vol`.
+- **menu.volgorde** – Nu met alle onderdelen: `dashboard`, `planning`, `leren`, `vakken`, `panelen`, `plugins` en `instellingen`. Wat na het laatste andere onderdeel komt, schuift naar de onderkant van de zijbalk.
+- **menu.verberg** – Daarnaast ook `panelen` (de panelen van plugins), `merk` (het logo met de naam) en `toevoegen` (de knop Toevoegen).
+- **menu.panelen** – Hoe panelen van plugins in de zijbalk staan: `pictogrammen` (de standaard, kleine knopjes) of `lijst` (met namen).
+- **menu.vakken** – `lijst` of `compact`.
+- **zijbalk.kant** – `links` of `rechts`.
+- **zijbalk.breedte** – Van 180 tot 360 pixels.
+- **zijbalk.ingeklapt** – Of de zijbalk ingeklapt start. De student kan hem altijd zelf in- of uitklappen, met de knop naast het logo of met `Ctrl+\`; die keuze gaat voor.
+- **bovenbalk.zoeken** – Waar de zoekknop staat: `links`, `midden` of `rechts`.
+
+Hebben meerdere plugins een indeling, dan tellen verborgen blokken bij elkaar op. Voor de rest geldt de plugin die als laatste is geladen. Plugins met een indeling krijgen het label **Indeling**.
 
 ## Talen
 
