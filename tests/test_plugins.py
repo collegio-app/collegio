@@ -284,7 +284,9 @@ taal = maak(TMP / "bron" / "taal", {**BASIS, "id": "tester.taal", "soort": "uitb
                                    "instellingen": [{"sleutel": "taal", "type": "keuze", "label": "Taal", "standaard": "nl",
                                                      "opties": ["nl", "en", "ar"]},
                                                     {"sleutel": "terugval", "type": "keuze", "label": "T", "standaard": "en",
-                                                     "opties": ["en", "nl"]}],
+                                                     "opties": ["en", "nl"]},
+                                                    {"sleutel": "samenvatting", "type": "keuze", "label": "S", "standaard": "app",
+                                                     "opties": ["app", "nl", "en", "ar"]}],
                                    "talen": [{"code": "en", "naam": "English", "bestand": "en.json"},
                                              {"code": "ar", "naam": "Arabisch", "bestand": "ar.json", "richting": "rtl"}]},
             {"en.json": json.dumps({"Opslaan": "Save", "Sluiten": "Close"}),
@@ -298,8 +300,13 @@ v = P.vertaling(con, basis)
 assert v["richting"] == "rtl" and v["teksten"] == {"Opslaan": "حفظ", "Sluiten": "Close"}, v
 P.zet_instellingen(con, basis, "tester.taal", {"terugval": "nl"})
 assert P.vertaling(con, basis)["teksten"] == {"Opslaan": "حفظ"}
+assert P.samenvattingstaal(con, basis) == {"code": "ar", "naam": "Arabisch"}   # standaard: zelfde taal als de app
+P.zet_instellingen(con, basis, "tester.taal", {"samenvatting": "nl"})
+assert P.samenvattingstaal(con, basis)["code"] == "nl"
+P.zet_instellingen(con, basis, "tester.taal", {"taal": "nl", "samenvatting": "en"})
+assert P.vertaling(con, basis) == {"code": "nl"} and P.samenvattingstaal(con, basis)["naam"] == "Engels"
 P.verwijder(con, basis, "tester.taal")
-assert P.vertaling(con, basis) == {"code": "nl"}
+assert P.vertaling(con, basis) == {"code": "nl"} and P.samenvattingstaal(con, basis)["code"] == "nl"
 kapot = maak(TMP / "bron" / "taal2", {**BASIS, "id": "tester.taal2", "soort": "uitbreiding",
                                      "talen": [{"code": "en", "naam": "E", "bestand": "weg.json"}]})
 assert len(P.controleer(kapot)[1]) >= 2
