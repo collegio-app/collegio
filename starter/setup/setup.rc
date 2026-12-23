@@ -7,8 +7,8 @@
 101 RCDATA "../../install.ps1"
 102 RCDATA "collegio.zip"   // het releasepakket (zonder .venv), hier neergezet voor het bouwen
 1 VERSIONINFO
-FILEVERSION 0,6,0,0
-PRODUCTVERSION 0,6,0,0
+FILEVERSION 0,6,1,0
+PRODUCTVERSION 0,6,1,0
 FILEOS VOS_NT_WINDOWS32
 FILETYPE VFT_APP
 BEGIN
@@ -18,12 +18,12 @@ BEGIN
     BEGIN
       VALUE "CompanyName", "Collegio\0"
       VALUE "FileDescription", "Collegio installeren\0"
-      VALUE "FileVersion", "0.6.0\0"
+      VALUE "FileVersion", "0.6.1\0"
       VALUE "InternalName", "Collegio-Setup\0"
       VALUE "LegalCopyright", "GPL-3.0-or-later, de bijdragers aan Collegio\0"
       VALUE "OriginalFilename", "Collegio-Setup.exe\0"
       VALUE "ProductName", "Collegio\0"
-      VALUE "ProductVersion", "0.6.0\0"
+      VALUE "ProductVersion", "0.6.1\0"
     END
   END
   BLOCK "VarFileInfo"
