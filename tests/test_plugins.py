@@ -235,9 +235,41 @@ print("Koppeling met Claude: ok")
 
 # --- sleutels (met een tijdelijke openbare sleutel, zodat de echte niet wordt aangeraakt)
 if ontwikkelaar.beschikbaar():
-    ontwikkelaar.PUBLIEK_PAD = TMP / "publiek.txt"
-    ontwikkelaar.maak_sleutelpaar(TMP / "beheer")
-    token = ontwikkelaar.maak_ontwikkelaarssleutel(TMP / "beheer", "@jan", "Jan Jansen")
+    # De app kan zelf niets ondertekenen en vertrouwt alleen de sleutel in de code; geen bestand kan dat veranderen.
+    assert not any(hasattr(ontwikkelaar, f) for f in ("maak_sleutelpaar", "onderteken_bytes", "maak_ontwikkelaarssleutel"))
+    from studiehulp import cli
+    assert not hasattr(cli, "cmd_beheer")
+    echt = ontwikkelaar.VERTROUWDE_SLEUTEL
+    vals = Path(ontwikkelaar.__file__).with_name("beheer_publiek.txt")
+    oud_bestand = vals.read_bytes() if vals.exists() else None
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from cryptography.hazmat.primitives import serialization
+    _test_geheim = Ed25519PrivateKey.generate()
+    test_publiek = ontwikkelaar._b64(_test_geheim.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw))
+
+    def onderteken(data):
+        return ontwikkelaar._b64(_test_geheim.sign(data))
+
+    def maak_token(github, naam, dagen=365):
+        inhoud = json.dumps({"github": github.strip().lstrip("@"), "naam": naam, "uitgegeven": time.strftime("%Y-%m-%d"),
+                             "geldig_tot": time.strftime("%Y-%m-%d", time.localtime(time.time() + dagen * 86400)), "v": 1},
+                            separators=(",", ":")).encode()
+        return "COLLEGIO-DEV." + ontwikkelaar._b64(inhoud) + "." + onderteken(inhoud)
+
+    token = maak_token("@jan", "Jan Jansen")
+    try:                                                     # een oud sleutelbestand met een eigen sleutel: genegeerd
+        vals.write_text(test_publiek + "\n", encoding="utf-8")
+        assert ontwikkelaar.publieke_sleutel() == echt
+        try:
+            ontwikkelaar.lees_ontwikkelaarssleutel(token)
+            raise AssertionError("zelfgemaakte sleutel geaccepteerd")
+        except ValueError as e:
+            assert "handtekening" in str(e), e
+        assert not ontwikkelaar.controleer_bytes(b"x", onderteken(b"x"))
+    finally:
+        vals.unlink() if oud_bestand is None else vals.write_bytes(oud_bestand)
+    print("Vertrouwde sleutel vast in de code: ok")
+    ontwikkelaar.VERTROUWDE_SLEUTEL = test_publiek           # alleen binnen deze test
     assert ontwikkelaar.lees_ontwikkelaarssleutel(token)["github"] == "jan"
     kapot = token[:-3] + ("AAA" if not token.endswith("AAA") else "BBB")
     for t, verwacht in ((kapot, "handtekening"), ("onzin", "geen geldige"), (token, "ingetrokken")):
@@ -247,8 +279,8 @@ if ontwikkelaar.beschikbaar():
         except ValueError as e:
             assert verwacht in str(e), (verwacht, e)
     data = b'{"plugins": []}'
-    assert ontwikkelaar.controleer_bytes(data, ontwikkelaar.onderteken_bytes(TMP / "beheer", data))
-    assert not ontwikkelaar.controleer_bytes(data + b" ", ontwikkelaar.onderteken_bytes(TMP / "beheer", data))
+    assert ontwikkelaar.controleer_bytes(data, onderteken(data))
+    assert not ontwikkelaar.controleer_bytes(data + b" ", onderteken(data))
     print("Ontwikkelaarssleutels: ok")
 
     # --- plugin-tools voor Claude: alleen met een geldige sleutel, bij elke aanroep gecontroleerd
@@ -267,7 +299,7 @@ if ontwikkelaar.beschikbaar():
     assert asyncio.run(roep("plugin_lijst", {})) == "ok"
     schrijf = {"id": "tester.nieuw", "bestand": "geheim.md", "inhoud": "x"}
     doel = P.ontwikkel_pad(basis, "tester.nieuw", "geheim.md")
-    verlopen = ontwikkelaar.maak_ontwikkelaarssleutel(TMP / "beheer", "jan", "Jan Jansen", dagen=-2)
+    verlopen = maak_token("jan", "Jan Jansen", dagen=-2)
     for t in (None, verlopen, kapot):                         # daarna uitgezet, verlopen of ongeldig: meteen dicht
         zet_sleutel(t)
         assert zichtbaar() == set(), zichtbaar()
@@ -286,7 +318,7 @@ if ontwikkelaar.beschikbaar():
 
     def zet_winkel(namen, geldig=True):
         ruw = json.dumps({"plugins": [], "ingetrokken": namen}).encode()
-        sig = ontwikkelaar.onderteken_bytes(TMP / "beheer", ruw if geldig else b"anders")
+        sig = onderteken(ruw if geldig else b"anders")
         requests.get = lambda url, timeout=0: Antwoord(status_code=200, ok=True, content=ruw, text=sig, raise_for_status=lambda: None)
         P.winkel(cfg, vers=True)
 
