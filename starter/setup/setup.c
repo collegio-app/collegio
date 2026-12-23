@@ -22,17 +22,19 @@ int WINAPI wWinMain(HINSTANCE a, HINSTANCE b, PWSTR c, int d) {
     (void)a; (void)b; (void)c; (void)d;
     wchar_t tmp[MAX_PATH], map[MAX_PATH], ps1[MAX_PATH], zip[MAX_PATH], cmd[4 * MAX_PATH], sys[MAX_PATH], psexe[MAX_PATH];
     GetTempPathW(MAX_PATH, tmp);
-    swprintf(map, MAX_PATH, L"%scollegio-setup-%lu", tmp, (unsigned long)GetTickCount());
+    swprintf(map, MAX_PATH, L"%lscollegio-setup-%lu", tmp, (unsigned long)GetTickCount());
     CreateDirectoryW(map, NULL);
-    swprintf(ps1, MAX_PATH, L"%s\\install.ps1", map);
-    swprintf(zip, MAX_PATH, L"%s\\collegio.zip", map);
+    swprintf(ps1, MAX_PATH, L"%ls\\install.ps1", map);
+    swprintf(zip, MAX_PATH, L"%ls\\collegio.zip", map);
     if (!schrijf_bron(101, ps1) || !schrijf_bron(102, zip)) {
-        MessageBoxW(NULL, L"Collegio-Setup kon zijn bestanden niet uitpakken. Is er genoeg ruimte vrij?", L"Collegio installeren", MB_ICONERROR);
+        wchar_t fout[MAX_PATH + 200];
+        swprintf(fout, MAX_PATH + 200, L"Collegio-Setup kon zijn bestanden niet uitpakken naar\n%ls\n\n(Windows-foutcode %lu)", map, (unsigned long)GetLastError());
+        MessageBoxW(NULL, fout, L"Collegio installeren", MB_ICONERROR);
         return 1;
     }
     GetSystemDirectoryW(sys, MAX_PATH);
-    swprintf(psexe, MAX_PATH, L"%s\\WindowsPowerShell\\v1.0\\powershell.exe", sys);
-    swprintf(cmd, 4 * MAX_PATH, L"\"%s\" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"%s\" -Zip \"%s\"", psexe, ps1, zip);
+    swprintf(psexe, MAX_PATH, L"%ls\\WindowsPowerShell\\v1.0\\powershell.exe", sys);
+    swprintf(cmd, 4 * MAX_PATH, L"\"%ls\" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"%ls\" -Zip \"%ls\"", psexe, ps1, zip);
     STARTUPINFOW si = { sizeof si };
     PROCESS_INFORMATION pi;
     if (!CreateProcessW(psexe, cmd, NULL, NULL, FALSE, CREATE_NO_WINDOW, NULL, map, &si, &pi)) {
