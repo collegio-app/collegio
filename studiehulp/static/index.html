@@ -1583,7 +1583,7 @@ async function tekenWinkel(vers = false) {
       ${w.ondertekend ? "" : `<span class="pil waarsch" style="margin-left:auto" title="De handtekening van de winkel ontbreekt of klopt niet">Niet ondertekend: niets is Nagelezen</span>`}</div>
     <div class="winkel">${w.plugins.filter(p => f === "alles" || p.soort === f).map(p => `<div class="kaart winkelkaart">
       ${p.afbeelding ? `<img class="voorbeeld" src="${esc(p.afbeelding)}" alt="" loading="lazy">` : ""}
-      <div class="rij" style="gap:12px">${plugLetter({ ...p, icoon_url: p.icoon }, true)}<div style="min-width:0"><b>${esc(p.naam)}</b><span class="zacht klein">door ${esc(p.maker?.naam || "onbekend")}</span></div></div>
+      <div class="rij" style="gap:12px">${plugLetter({ ...p, icoon_url: p.icoon }, true)}<div style="min-width:0"><b>${esc(p.naam)}</b><span class="zacht klein">${p.id?.startsWith("collegio-app.") ? "door Collegio" : `door ${esc(p.maker?.naam || "onbekend")}${/collegio/i.test(p.maker?.naam || "") ? " (andere gebruiker)" : ""}`}</span></div></div>
       <span class="klein" style="color:var(--tekst-2);flex:1">${esc((p.beschrijving || "").slice(0, 300))}</span>
       <span class="labels">${plugLabels(p)}</span>
       <div class="rij" style="justify-content:space-between"><span class="zacht klein">${esc(p.versie)}</span>
@@ -1601,7 +1601,12 @@ async function installeerUitWinkel(id) {
   const p = WINKEL?.plugins.find(x => x.id === id);
   const rechten = p?.rechten_uitleg?.length ? "\n\nDeze plugin:\n" + p.rechten_uitleg.map(r => "• " + r.uitleg).join("\n") : "";
   const naar = p?.privacy?.stuurt_naar?.length ? `\n\nStuurt gegevens naar: ${p.privacy.stuurt_naar.join(", ")}` : "\n\nStuurt geen gegevens van je computer weg.";
-  const tekst = p ? `${p.beschrijving}\n\nGemaakt door ${p.maker?.naam || "onbekend"}, niet door Collegio${p.geverifieerd ? " · nagelezen bij publicatie" : ""}${p.code ? " · bevat code" : ""}${rechten}${naar}` : "Deze plugin staat niet (meer) in de winkel.";
+  // Eigen plugins herken je aan de gereserveerde id, niet aan de makersnaam: die kan iedereen invullen.
+  const maker = p?.maker?.naam || "onbekend";
+  const door = p?.id?.startsWith("collegio-app.") ? "Gemaakt door Collegio zelf"
+    : /collegio/i.test(maker) ? `Gemaakt door een andere gebruiker ("${maker}"), niet door Collegio`
+    : `Gemaakt door ${maker}, niet door Collegio`;
+  const tekst = p ? `${p.beschrijving}\n\n${door}${p.geverifieerd ? " · nagelezen bij publicatie" : ""}${p.code ? " · bevat code" : ""}${rechten}${naar}` : "Deze plugin staat niet (meer) in de winkel.";
   if (!p) return fout(new Error(tekst));
   if (!await voorwaardenAkkoord()) { post("/api/plugins/verzoek/weg").catch(() => {}); return; }
   if (!await vraag(`${p.naam} installeren?`, tekst, { ja: "Installeren" })) { post("/api/plugins/verzoek/weg").catch(() => {}); return; }
