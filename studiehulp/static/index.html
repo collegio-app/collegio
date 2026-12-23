@@ -592,6 +592,9 @@
   .topbalk .zoekknop.weg { visibility: hidden; }
   #palet.onder { background: transparent; box-shadow: none; overflow: visible; max-height: none; border-radius: 0; }
   #palet.onder .inv { background: var(--vlak); border-radius: 22px; box-shadow: var(--schaduw-hoog); border-bottom: 0; }
+  details.sjabloon { border-top: 1px solid var(--lijn); padding: 10px 0; }
+  details.sjabloon summary { cursor: pointer; }
+  details.sjabloon pre { white-space: pre-wrap; font: 13px/1.5 inherit; font-family: inherit; color: var(--tekst-2, var(--zacht)); background: var(--bg, #f7f8fa); border-radius: 8px; padding: 10px 12px; margin: 8px 0 0; max-height: 320px; overflow: auto; }
   .instnav .instgroep { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--zacht); padding: 16px 12px 4px; }
   .instnav .instgroep.leeg { padding: 6px 0; }
   .instnav .instgroep:first-child { padding-top: 0; }
@@ -1298,6 +1301,7 @@ const plugLetter = (p, groot = false) => p.icoon || p.icoon_url
   : `<span class="plugletter ${groot ? "groot" : ""}" style="background:${kleurVan(p.id)[0]};color:${kleurVan(p.id)[1]}" aria-hidden="true">${esc((p.naam || "?")[0])}</span>`;
 const plugLabels = p => [p.geblokkeerd ? `<span class="pil fout" title="Er is een probleem gemeld; Collegio heeft deze plugin uitgezet">Uitgezet door Collegio</span>` : "",
   p.geverifieerd ? `<span class="pil goed" title="Globaal nagelezen bij publicatie. Dat is geen garantie dat de plugin veilig is of blijft.">${ico("vink")}Nagelezen</span>` : "",
+  p.bron === "bestand" ? `<span class="pil waarsch" title="Niet uit de winkel: niemand heeft deze plugin nagekeken, en de maker vult zijn naam zelf in.">Uit een bestand</span>` : "",
   p.code ? `<span class="pil neutraal" title="Deze plugin voert code uit op je computer">Voert code uit</span>` : "",
   p.soort === "thema" ? `<span class="pil accent">Thema</span>` : "",
   p.panelen?.length ? `<span class="pil neutraal" title="Afgeschermd van internet en van de rest van Collegio">Eigen scherm</span>` : "",
@@ -1499,7 +1503,7 @@ function tekenGeinstalleerd() {
     <div class="sectie" style="margin-top:0"><div class="kop"><h2>Van de community</h2><label class="knop tweede klein" style="cursor:pointer">${ico("plus")}Installeren uit bestand<input type="file" accept=".zip" id="plugBestand" hidden></label></div>
     ${eigen.length ? `<div class="kaart lijst">${eigen.map(p => `<div class="plugrij">
         <div class="regel">${plugLetter(p)}<div class="wat"><b>${esc(p.naam)} <span class="zacht klein" style="font-weight:400">${esc(p.versie)}</span></b>
-          <span>${esc(p.beschrijving)}${p.maker?.naam ? ` · door ${esc(p.maker.naam)}` : ""}</span>
+          <span>${esc(p.beschrijving)}${p.maker?.naam ? ` · door ${esc(p.maker.naam)}${p.bron === "bestand" ? " (zelf opgegeven)" : ""}` : ""}</span>
           <span class="labels">${plugLabels(p)}${p.laadfout ? `<span class="pil fout" title="${esc(p.laadfout)}">Laadt niet</span>` : ""}${p.fouten.length ? `<span class="pil fout" title="${esc(p.fouten.join("\n"))}">Fout in plugin</span>` : ""}</span></div>
           <button class="puntjes" data-plugmenu="${esc(p.id)}" aria-label="Meer"><svg class="i"><use href="#i-puntjes"/></svg></button>
           <label class="schakel" title="${p.geblokkeerd ? "Uitgezet door Collegio" : "Aan of uit"}"><input type="checkbox" data-plugaan="${esc(p.id)}" ${p.aan ? "checked" : ""} ${p.geblokkeerd ? "disabled" : ""} aria-label="${esc(p.naam)} aan of uit"><span></span></label></div>
@@ -1511,7 +1515,13 @@ function tekenGeinstalleerd() {
   bindFormulieren();
   $("#plugBestand").onchange = async e => {
     const f = e.target.files[0]; e.target.value = ""; if (!f || !await voorwaardenAkkoord()) return; const fd = new FormData(); fd.append("bestand", f);
-    try { const r = await fetch("/api/plugins/installeren", { method: "POST", body: fd }); const d = await r.json(); if (!r.ok) throw new Error(d.detail || "Installeren mislukt");
+    try {
+      let r = await fetch("/api/plugins/installeren", { method: "POST", body: fd }), d = await r.json();
+      if (r.status === 409) {   // zou een plugin uit de winkel vervangen door een versie die niemand heeft nagekeken
+        if (!await vraag("Plugin uit de winkel vervangen?", d.detail + " Doe dit alleen als je weet van wie dit bestand komt.", { ja: "Toch vervangen", gevaar: true })) return;
+        r = await fetch("/api/plugins/installeren?vervang=true", { method: "POST", body: fd }); d = await r.json();
+      }
+      if (!r.ok) throw new Error(d.detail || "Installeren mislukt");
       melding(`${d.naam} geïnstalleerd`); naInstalleren(d); } catch (er) { fout(er); }
   };
   $$("[data-plugaan]").forEach(c => c.onchange = async () => {
@@ -2215,8 +2225,11 @@ function initAlgemeen() { bindFormulieren(() => ROUTE.pagina === "instellingen" 
 function htmlPluginInstellingen(pid) {
   const p = (PLUGDATA?.lijst || []).find(x => x.id === pid);
   if (!p) return `<div class="kaart leeg"><b>Deze plugin staat er niet (meer)</b>Misschien is hij uitgezet of verwijderd. <a href="#/plugins">Naar Plugins</a></div>`;
-  return `<div class="kaart blok"><div class="koppelkop">${plugLetter(p)}<div class="wat"><h2>${esc(p.naam)}</h2><span class="zacht klein">${esc(p.beschrijving)}${p.maker?.naam ? ` · door ${esc(p.maker.naam)}` : ""}</span></div></div>
+  return `<div class="kaart blok"><div class="koppelkop">${plugLetter(p)}<div class="wat"><h2>${esc(p.naam)}</h2><span class="zacht klein">${esc(p.beschrijving)}${p.maker?.naam ? ` · door ${esc(p.maker.naam)}${p.bron === "bestand" ? " (zelf opgegeven)" : ""}` : ""}</span></div></div>
       <div style="margin-top:16px">${pluginFormulier(p)}</div></div>
+    ${p.sjabloon_teksten?.length ? `<div class="kaart blok"><h2>Wat deze plugin aan Claude vraagt</h2>
+      <p class="zacht klein" style="margin:2px 0 10px">Deze schrijfwensen krijgt Claude mee bij het samenvatten. Claude volgt ze alleen voor de vorm en inhoud van samenvattingen; ze kunnen Claude niets laten versturen of zijn regels laten negeren.${p.bron === "bestand" ? " Deze plugin komt uit een bestand: lees ze dus even na." : ""}</p>
+      ${p.sjabloon_teksten.map(x => `<details class="sjabloon"><summary><b>${esc(x.naam)}</b>${x.als ? `<span class="zacht klein"> · alleen als "${esc(p.instellingen.find(i => i.sleutel === x.als)?.label || x.als)}" aan staat</span>` : ""}</summary><pre>${esc(x.tekst)}</pre></details>`).join("")}</div>` : ""}
     <div class="rij" style="gap:8px">${(p.panelen || []).map(x => `<button class="knop tweede klein" data-ga="paneel/${esc(p.id)}/${esc(x.id)}">Openen: ${esc(x.titel)}</button>`).join("")}
       <button class="knop stil klein" data-ga="plugins">Plugins beheren</button></div>`;
 }
