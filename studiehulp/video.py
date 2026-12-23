@@ -23,7 +23,8 @@ def download(cfg: Config, url: str, vak: str, week: int, browser: str | None = "
     except ImportError as e:
         raise RuntimeError("yt-dlp ontbreekt. Installeer met: pip install yt-dlp") from e
 
-    doelmap = cfg.inbox / vak / (f"Week {week}" if week else "Week onbekend")
+    from .veilig import mapnaam, onder
+    doelmap = onder(cfg.inbox, mapnaam(vak), f"Week {week}" if week else "Week onbekend")
     doelmap.mkdir(parents=True, exist_ok=True)
     opties: dict = {
         "outtmpl": str(doelmap / "%(title).120B.%(ext)s"),

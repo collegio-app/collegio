@@ -22,6 +22,7 @@ from typing import Callable, Iterator
 import requests
 
 from . import db
+from .veilig import onder
 from .config import AUDIO_EXT, SLIDE_EXT, STANDAARD_JARGON, TOETS_EXT, TOETS_MAP, Config
 from .pipeline import TOETS_RE, bepaal_week
 
@@ -443,7 +444,7 @@ def importeer_studiebronnen(cfg: Config, con: sqlite3.Connection, vak_naam: str,
         if bestaand and bestaand["hash"] == h:
             continue
         doel = Path(bestaand["pad"]) if bestaand else \
-            cfg.bestanden / vak["naam"] / (f"Week {week}" if week else "Week onbekend") / naam
+            onder(cfg.bestanden, vak["naam"], f"Week {week}" if week else "Week onbekend", naam)
         doel.parent.mkdir(parents=True, exist_ok=True)
         doel.write_text(inhoud, encoding="utf-8")
         if bestaand:
@@ -470,6 +471,7 @@ def synchroniseer(cfg: Config, con: sqlite3.Connection, vak_naam: str, cv: Canva
     nieuw = 0
     for context, f in cv.bestanden(vak["canvas_course_id"], log):
         naam = f.get("display_name") or f.get("filename") or f"bestand_{f['id']}"
+        naam = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", naam).strip().rstrip(". ") or f"bestand_{f['id']}"   # één veilige bestandsnaam
         ext = Path(naam).suffix.lower()
         is_toets = ext in TOETS_EXT and bool(TOETS_RE.search(context) or TOETS_RE.search(Path(naam).stem))
         if not is_toets and ext not in AUDIO_EXT | SLIDE_EXT:
@@ -483,7 +485,7 @@ def synchroniseer(cfg: Config, con: sqlite3.Connection, vak_naam: str, cv: Canva
         submap = TOETS_MAP if is_toets else (f"Week {week}" if week else "Week onbekend")
         if not is_toets and ext != ".pptx" and ext not in AUDIO_EXT and not COLLEGEMATERIAAL_RE.search(naam):
             naam = f"Literatuur - {naam}"   # artikel of hoofdstuk: niet aan opnames koppelen
-        doel = cfg.inbox / vak["naam"] / submap / naam
+        doel = onder(cfg.inbox, vak["naam"], submap, naam)
         doel.parent.mkdir(parents=True, exist_ok=True)
         log(f"Downloaden: {context} / {naam}")
         cv.download(f, doel)

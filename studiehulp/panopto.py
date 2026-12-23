@@ -25,6 +25,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 import requests
 
 from . import db
+from .veilig import onder
 from .canvas import NietIngelogd
 from .canvas_browser import _SLOT, _bewaar_cookies, _cookiebestand, _profiel, _start_browser, laad_cookies, wacht
 from .config import Config
@@ -385,7 +386,7 @@ def synchroniseer(cfg: Config, con: sqlite3.Connection, vak_naam: str, log: Log 
         con.execute("DELETE FROM meta WHERE sleutel = ?", (f"panopto_mislukt:{sessie['id'].lower()}",))
         if not week and ts:
             week = bereken_week(sessie["titel"], "", datetime.fromtimestamp(ts).astimezone(), vak["week1_start"])
-        doel = cfg.inbox / vak["naam"] / (f"Week {week}" if week else "Week onbekend") / pad.name
+        doel = onder(cfg.inbox, vak["naam"], f"Week {week}" if week else "Week onbekend", pad.name)
         doel.parent.mkdir(parents=True, exist_ok=True)
         pad.replace(doel)
         con.execute("INSERT INTO panopto_sessies (sessie_id, vak_id, titel, gedownload) VALUES (?,?,?,?)",
@@ -575,7 +576,7 @@ def kennisclips(cfg: Config, con: sqlite3.Connection, vak_naam: str, verwijzinge
             week = bereken_week(titel, "", datetime.fromtimestamp(ts).astimezone(), vak["week1_start"])
         if not sessie["titel"]:
             titel = re.sub(r"\s*\[[0-9a-f]{8}\]$", "", pad.stem) or titel
-        doel = cfg.inbox / vak["naam"] / (f"Week {week}" if week else "Week onbekend") / pad.name
+        doel = onder(cfg.inbox, vak["naam"], f"Week {week}" if week else "Week onbekend", pad.name)
         doel.parent.mkdir(parents=True, exist_ok=True)
         pad.replace(doel)
         con.execute("INSERT OR REPLACE INTO panopto_sessies (sessie_id, vak_id, titel, gedownload) VALUES (?,?,?,?)",

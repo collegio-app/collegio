@@ -100,3 +100,47 @@ def schoon_html(html: str) -> str:
     z.feed(html)
     z.close()
     return "".join(z.uit) + "".join(f"</{t}>" for t in reversed(z.open))
+
+
+# ------------------------------------------------------------------ mappen en bestandsnamen
+import re as _re
+from pathlib import Path as _Path
+
+_VERBODEN_TEKENS = _re.compile(r'[<>:"/\\|?*\x00-\x1f\x7f]')
+_WINDOWS_GERESERVEERD = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}
+
+
+def mapnaam(tekst: str, max_lengte: int = 100) -> str:
+    """Een naam die veilig als één map- of bestandsnaam kan dienen (bijv. een vak). Anders ValueError.
+
+    Haalt scheidingstekens en stuurtekens weg, en weigert namen die Windows anders opvat: '.', '..', alleen
+    puntjes, eindigend op een punt of spatie (Windows knipt die weg), en apparaatnamen zoals CON of NUL.
+    """
+    t = _VERBODEN_TEKENS.sub("", str(tekst or ""))
+    t = " ".join(t.split())[:max_lengte].rstrip(". ").strip()
+    if not t or set(t) <= {"."}:
+        raise ValueError("Deze naam kan niet als mapnaam dienen. Gebruik letters of cijfers.")
+    if t.split(".")[0].strip().upper() in _WINDOWS_GERESERVEERD:
+        raise ValueError(f"'{t}' is een gereserveerde naam in Windows. Kies een andere naam.")
+    return t
+
+
+def binnen(map_: _Path, doel: _Path) -> bool:
+    """Of doel, na het oplossen van '..' en snelkoppelingen, echt binnen map_ ligt."""
+    try:
+        _Path(doel).resolve().relative_to(_Path(map_).resolve())
+        return True
+    except ValueError:
+        return False
+
+
+def onder(map_: _Path, *delen: str) -> _Path:
+    """map_ / delen..., maar alleen als het resultaat binnen map_ blijft. Anders ValueError."""
+    for d in delen:                     # elk deel is één gewone naam, op elk platform ('..\\..' telt op Windows ook)
+        d = str(d)
+        if not d.strip(". ") or "/" in d or "\\" in d or _re.search(r"[\x00-\x1f]", d) or d.rstrip(". ") != d.rstrip():
+            raise ValueError("Dit pad valt buiten de map van Collegio en wordt geweigerd.")
+    doel = _Path(map_).joinpath(*[str(d) for d in delen])
+    if not binnen(map_, doel) or _Path(doel).resolve() == _Path(map_).resolve() and delen:
+        raise ValueError("Dit pad valt buiten de map van Collegio en wordt geweigerd.")
+    return doel

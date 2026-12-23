@@ -78,7 +78,7 @@ def _maak_app():
     from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 
     from . import canvas as canvasmod
-    from . import canvas_browser, db, materiaal, pipeline
+    from . import canvas_browser, db, materiaal, pipeline, veilig
     from .config import AUDIO_EXT, SLIDE_EXT, STANDAARD_JARGON, TOETS_EXT, TOETS_MAP, laad_config, zet_canvas_url
     from .pipeline import vermoedelijk_ander_vak
     from .worker import Verwerker
@@ -894,29 +894,39 @@ def _maak_app():
 
     @app.post("/api/vakken")
     def nieuw_vak(data: dict):
-        naam = re.sub(r'[<>:"/\\|?*]', "", str(data.get("naam", ""))).strip()
-        if not naam:
+        if not str(data.get("naam", "")).strip():
             raise HTTPException(400, "Geef het vak een naam.")
         c = con()
-        v = db.maak_vak(c, naam, STANDAARD_JARGON)
-        c.close()
-        (cfg.inbox / v["naam"]).mkdir(parents=True, exist_ok=True)
+        try:
+            v = db.maak_vak(c, str(data.get("naam", "")), STANDAARD_JARGON)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        finally:
+            c.close()
+        veilig.onder(cfg.inbox, v["naam"]).mkdir(parents=True, exist_ok=True)
         return {"id": v["id"], "naam": v["naam"]}
 
     @app.post("/api/upload")
     async def upload(vak: str = Form(...), week: str = Form("0"), bestanden: list[UploadFile] = File(...)):
-        vak = re.sub(r'[<>:"/\\|?*]', "", vak).strip()
-        if not vak:
-            raise HTTPException(400, "Kies een vak.")
+        c = con()
+        rij = c.execute("SELECT naam FROM vakken WHERE naam = ?", (vak.strip(),)).fetchone()   # alleen bestaande vakken
+        c.close()
+        if not rij:
+            raise HTTPException(400, "Kies een bestaand vak.")
+        vak = rij["naam"]
         is_toets = week == "toets"
         toegestaan_ext = TOETS_EXT if is_toets else AUDIO_EXT | SLIDE_EXT
         wk = 0 if is_toets or not week.isdigit() else int(week)
-        doelmap = cfg.inbox / vak / (TOETS_MAP if is_toets else f"Week {wk}" if wk else "Week onbekend")
+        try:
+            doelmap = veilig.onder(cfg.inbox, vak, TOETS_MAP if is_toets else f"Week {wk}" if wk else "Week onbekend")
+        except ValueError as e:
+            raise HTTPException(400, str(e))
         doelmap.mkdir(parents=True, exist_ok=True)
         opgeslagen, geweigerd = [], []
         for f in bestanden:
-            naam = Path(f.filename or "bestand").name
-            if Path(naam).suffix.lower() not in toegestaan_ext:
+            naam = Path((f.filename or "bestand").replace("\\", "/")).name
+            if Path(naam).suffix.lower() not in toegestaan_ext or not veilig.binnen(doelmap, doelmap / naam) \
+                    or naam.strip(". ") != naam.strip():
                 geweigerd.append(naam)
                 continue
             doel = doelmap / naam

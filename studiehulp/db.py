@@ -204,6 +204,13 @@ def _migreer(con: sqlite3.Connection) -> None:
     for naam, type_ in (("panopto_url", "TEXT"), ("week1_start", "TEXT"), ("actief", "INTEGER NOT NULL DEFAULT 1")):
         if naam not in kolommen:
             con.execute(f"ALTER TABLE vakken ADD COLUMN {naam} {type_}")
+    # Vaknamen die geen veilige mapnaam zijn (zoals '..') uit oudere versies krijgen een neutrale naam.
+    from .veilig import mapnaam
+    for r in con.execute("SELECT id, naam FROM vakken").fetchall():
+        try:
+            mapnaam(r[1])
+        except ValueError:
+            con.execute("UPDATE vakken SET naam = ? WHERE id = ?", (f"Vak {r[0]}", r[0]))
     con.commit()
 
 
@@ -244,6 +251,8 @@ def vak_of_fout(con: sqlite3.Connection, naam: str) -> sqlite3.Row:
 
 
 def maak_vak(con: sqlite3.Connection, naam: str, jargon: str = "") -> sqlite3.Row:
+    from .veilig import mapnaam
+    naam = mapnaam(naam)            # de naam wordt ook een map: geen '..', scheidingstekens of Windows-apparaatnamen
     bestaand = con.execute("SELECT * FROM vakken WHERE naam = ?", (naam,)).fetchone()
     if bestaand:
         return bestaand

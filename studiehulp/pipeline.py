@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Callable
 
 from . import db
+from .veilig import onder
 from .align import lijn_uit, maak_blokken
 from .config import AUDIO_EXT, SLIDE_EXT, STANDAARD_JARGON, TOETS_EXT, TOETS_MAP, Config
 from .slides import lees_slides
@@ -82,12 +83,12 @@ def scan_inbox(cfg: Config, con: sqlite3.Connection, log: Log = print) -> int:
             h = bestand_hash(pad)
             dubbel = con.execute("SELECT code FROM bronnen WHERE vak_id = ? AND hash = ?", (vak["id"], h)).fetchone()
             if dubbel:
-                doel = _vrij_pad(cfg.bestanden / vak["naam"] / "_dubbel" / pad.name)
+                doel = _vrij_pad(onder(cfg.bestanden, vak["naam"], "_dubbel", pad.name))
                 doel.parent.mkdir(parents=True, exist_ok=True)
                 shutil.move(str(pad), doel)
                 log(f"{pad.name} staat er al in als {dubbel['code']}; verplaatst naar _dubbel.")
                 continue
-            doel = _vrij_pad(cfg.bestanden / vak["naam"] / (f"Week {week}" if week else "Week onbekend") / pad.name)
+            doel = _vrij_pad(onder(cfg.bestanden, vak["naam"], f"Week {week}" if week else "Week onbekend", pad.name))
             doel.parent.mkdir(parents=True, exist_ok=True)
             shutil.move(str(pad), doel)
             code = db.nieuwe_code(con, vak["id"], week, soort)
@@ -115,7 +116,7 @@ def registreer_toets(cfg: Config, con: sqlite3.Connection, vak: sqlite3.Row, pad
     """Oefentoets/oud tentamen: tekst per pagina uitlezen en doorzoekbaar maken. Snel, dus meteen."""
     h = bestand_hash(pad)
     dubbel = con.execute("SELECT code FROM toetsen WHERE vak_id = ? AND hash = ?", (vak["id"], h)).fetchone()
-    doel = _vrij_pad(cfg.bestanden / vak["naam"] / ("_dubbel" if dubbel else TOETS_MAP) / pad.name)
+    doel = _vrij_pad(onder(cfg.bestanden, vak["naam"], "_dubbel" if dubbel else TOETS_MAP, pad.name))
     doel.parent.mkdir(parents=True, exist_ok=True)
     shutil.move(str(pad), doel)
     if dubbel:

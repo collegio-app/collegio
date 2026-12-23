@@ -306,7 +306,8 @@ def controleer_verwijzingen(con: sqlite3.Connection, vak_id: int, tekst: str) ->
 
 
 def _bestandsnaam(t: str) -> str:
-    return re.sub(r"[^\w .-]", "", t).strip() or "onbenoemd"
+    t = re.sub(r"[^\w .-]", "", t).strip().strip(". ")      # geen '.', '..' of een punt aan het eind (Windows)
+    return t or "onbenoemd"
 
 
 def sla_samenvatting_op(con: sqlite3.Connection, cfg: Config, vak_naam: str, niveau: str, sleutel: str, inhoud: str) -> str:
@@ -344,7 +345,8 @@ def exporteer_samenvatting(con: sqlite3.Connection, cfg: Config, vak: sqlite3.Ro
         naam = f"Onderwerp - {sleutel}"
     else:
         naam = "Totaal"
-    map_ = cfg.samenvattingen / _bestandsnaam(vak["naam"])
+    from .veilig import onder
+    map_ = onder(cfg.samenvattingen, _bestandsnaam(vak["naam"]))
     map_.mkdir(parents=True, exist_ok=True)
     pad = map_ / f"{_bestandsnaam(naam)}.md"
     gebruikt = {m.upper() for m in re.findall(r"W\d+-[AS]\d+|\bT\d+\b", r["inhoud"], re.IGNORECASE)}
