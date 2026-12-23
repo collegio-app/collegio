@@ -251,6 +251,61 @@ if ontwikkelaar.beschikbaar():
     assert not ontwikkelaar.controleer_bytes(data + b" ", ontwikkelaar.onderteken_bytes(TMP / "beheer", data))
     print("Ontwikkelaarssleutels: ok")
 
+    # --- plugin-tools voor Claude: alleen met een geldige sleutel, bij elke aanroep gecontroleerd
+    def zet_sleutel(t):
+        con.execute("DELETE FROM meta WHERE sleutel = 'ontwikkelaar_sleutel'")
+        if t:
+            con.execute("INSERT INTO meta (sleutel, waarde) VALUES ('ontwikkelaar_sleutel', ?)", (t,))
+        con.commit()
+
+    def zichtbaar():
+        return {t.name for t in asyncio.run(M.mcp.list_tools())} & M.ONTWIKKEL_TOOLS
+
+    zet_sleutel(token)
+    M._registreer_extra()                                     # de server start terwijl de modus aan staat
+    assert zichtbaar() == M.ONTWIKKEL_TOOLS, zichtbaar()
+    assert asyncio.run(roep("plugin_lijst", {})) == "ok"
+    schrijf = {"id": "tester.nieuw", "bestand": "geheim.md", "inhoud": "x"}
+    doel = P.ontwikkel_pad(basis, "tester.nieuw", "geheim.md")
+    verlopen = ontwikkelaar.maak_ontwikkelaarssleutel(TMP / "beheer", "jan", "Jan Jansen", dagen=-2)
+    for t in (None, verlopen, kapot):                         # daarna uitgezet, verlopen of ongeldig: meteen dicht
+        zet_sleutel(t)
+        assert zichtbaar() == set(), zichtbaar()
+        for naam in M.ONTWIKKEL_TOOLS:
+            assert "ontwikkelaarstoegang" in asyncio.run(roep(naam, schrijf)), naam
+        assert not doel.exists()
+        assert asyncio.run(roep("overzicht", {})) == "ok"
+    zet_sleutel(token)
+    assert asyncio.run(roep("plugin_schrijf", schrijf)) == "ok" and doel.exists()
+    doel.unlink()
+
+    # ingetrokken via de winkelindex: geldt meteen voor Claude, en alleen met een geldige handtekening
+    import requests
+    from types import SimpleNamespace as Antwoord
+    echte_get = requests.get
+
+    def zet_winkel(namen, geldig=True):
+        ruw = json.dumps({"plugins": [], "ingetrokken": namen}).encode()
+        sig = ontwikkelaar.onderteken_bytes(TMP / "beheer", ruw if geldig else b"anders")
+        requests.get = lambda url, timeout=0: Antwoord(status_code=200, ok=True, content=ruw, text=sig, raise_for_status=lambda: None)
+        P.winkel(cfg, vers=True)
+
+    try:
+        zet_winkel(["jan"], geldig=False)
+        assert P.ingetrokken_sleutels(con) == set() and M.ontwikkelaar_aan()
+        zet_winkel(["Jan"])
+        assert zichtbaar() == set() and "ontwikkelaarstoegang" in asyncio.run(roep("plugin_lijst", {}))
+        zet_winkel([], geldig=False)                          # vervalste index heft een intrekking niet op
+        P._WINKEL_CACHE.clear()                               # en een herstart ook niet
+        assert not M.ontwikkelaar_aan()
+        zet_winkel([])
+        assert M.ontwikkelaar_aan()
+    finally:
+        requests.get = echte_get
+        P._WINKEL_CACHE.clear()
+    zet_sleutel(None)
+    print("Plugin-tools zonder ontwikkelaarstoegang: ok")
+
 # --- 1.3: eigen opslag, vrije indeling en talen (met de echte winkelplugins als ze er zijn)
 P.bewaar_opslag(basis, "tester.opslag", "a", {"x": 1})
 assert P.lees_opslag(basis, "tester.opslag") == {"a": {"x": 1}}
