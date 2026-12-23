@@ -31,7 +31,7 @@ import zipfile
 from pathlib import Path
 from typing import Callable
 
-COLLEGIO_API = "1.2"
+COLLEGIO_API = "1.3"
 VOORWAARDEN_VERSIE = "1"   # verhogen als de voorwaarden voor plugins veranderen: dan opnieuw akkoord vragen
 ID_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*$")
 VERSIE_RE = re.compile(r"^\d+\.\d+\.\d+$")
@@ -44,6 +44,8 @@ RECHTEN = {
     "planning": "leest en wijzigt je planning",
     "meldingen": "laat Windows-meldingen zien",
     "claude": "geeft Claude extra gereedschap",
+    "indeling": "past de indeling van het dashboard en het menu aan",
+    "ontwikkelaar": "geeft ontwikkelgereedschap (werkt alleen als de ontwikkelaarsmodus aan staat)",
 }
 GEBEURTENISSEN = {
     "app_gestart": "Collegio is gestart",
@@ -235,6 +237,9 @@ def instellingen_css(man: dict, info: dict) -> str:
     return "\n".join(regels)
 
 
+_TAALCHECK: dict[str, tuple] = {}
+
+
 def controleer(map_: Path) -> tuple[dict, list[str], list[str]]:
     """Controleert een pluginmap. Geeft (manifest, fouten, waarschuwingen)."""
     fouten: list[str] = []
@@ -390,10 +395,38 @@ def controleer(map_: Path) -> tuple[dict, list[str], list[str]]:
         naar = str(((k or {}).get("knop") or {}).get("naar", "")) if isinstance(k, dict) else ""
         if naar.startswith("paneel:") and naar[7:] not in paneel_ids:
             fouten.append(f"kaarten[{i}].knop verwijst naar een onbekend paneel.")
+    talen = m.get("talen")
+    if talen is not None:
+        if not isinstance(talen, list) or not 0 < len(talen) <= 30:
+            fouten.append("talen moet een lijst met 1 tot 30 talen zijn.")
+        else:
+            sleutels = {s.get("sleutel"): s for s in m.get("instellingen", []) or [] if isinstance(s, dict)}
+            if sleutels.get("taal", {}).get("type") != "keuze":
+                fouten.append("Een plugin met talen heeft een instelling 'taal' van het type keuze nodig.")
+            for i, t in enumerate(talen):
+                if not isinstance(t, dict) or not re.fullmatch(r"[a-z]{2,3}(-[A-Za-z]{2,4})?", str(t.get("code", ""))) or not t.get("naam"):
+                    fouten.append(f"talen[{i}] heeft een 'code' (bijv. 'en') en een 'naam' nodig.")
+                    continue
+                if t.get("richting", "ltr") not in ("ltr", "rtl"):
+                    fouten.append(f"talen[{i}].richting moet 'ltr' of 'rtl' zijn.")
+                b = map_ / str(t.get("bestand", ""))
+                try:
+                    st = b.stat()
+                    if st.st_size > 2 * 2**20:
+                        fouten.append(f"talen[{i}]: het bestand is te groot (max. 2 MB).")
+                    elif _TAALCHECK.get(str(b)) != (st.st_mtime, st.st_size):   # elk bestand maar één keer echt nalopen
+                        d = json.loads(b.read_text(encoding="utf-8"))
+                        if not isinstance(d, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in d.items()):
+                            raise ValueError
+                        _TAALCHECK[str(b)] = (st.st_mtime, st.st_size)
+                except (OSError, ValueError):
+                    fouten.append(f"talen[{i}].bestand moet een JSON-bestand in de plugin zijn met teksten: {{\"Nederlands\": \"vertaling\"}}.")
     mk = m.get("markeringen")
     if mk is not None and (not isinstance(mk, dict) or set(mk) - MARKERING_KLEUREN
                            or any(not isinstance(v, str) or not 0 < len(v.strip()) <= 30 for v in mk.values())):
         fouten.append(f"markeringen: geef een korte naam (max. 30 tekens) per kleur, uit {', '.join(sorted(MARKERING_KLEUREN))}.")
+    if m.get("indeling") == {"vrij": True} and "indeling" not in (m.get("rechten") or []):
+        fouten.append("Een vrije indeling ({\"vrij\": true}) vraagt het recht 'indeling'.")
     fouten += _controleer_indeling(m.get("indeling"), {pn["id"] for pn in panelen if isinstance(pn, dict) and pn.get("plek") == "dashboard" and pn.get("id")},
                                    {s.get("sleutel") for s in m.get("instellingen", []) or [] if isinstance(s, dict) and s.get("type") == "schakelaar"})
     if any(f.suffix.lower() in (".html", ".js") for f in map_.rglob("*") if f.is_file()) and not panelen:
@@ -593,12 +626,14 @@ def _manifest(basis: Path, pid: str) -> dict:
 def _controleer_indeling(ind, dash_panelen: set, schakelaars: set) -> list[str]:
     if ind is None:
         return []
+    if ind == {"vrij": True}:
+        return []   # de student deelt zelf in, via het paneel van de plugin (recht 'indeling')
     if not isinstance(ind, dict) or set(ind) - {"dashboard", "menu", "als"}:
-        return ["indeling mag alleen 'dashboard', 'menu' en 'als' bevatten."]
+        return ["indeling mag alleen 'dashboard', 'menu' en 'als' bevatten, of {\"vrij\": true} zijn."]
     f = []
     if ind.get("als") is not None and ind["als"] not in schakelaars:
         f.append("indeling.als moet de sleutel van een schakelaar-instelling zijn.")
-    namen = DASH_BLOKKEN | {f"paneel:{x}" for x in dash_panelen}
+    namen = DASH_BLOKKEN | {x if "/" in x else f"paneel:{x}" for x in dash_panelen}
     d = ind.get("dashboard")
     if d is not None:
         if not isinstance(d, dict) or set(d) - {"verberg", "volgorde", "zone", "kolommen"}:
@@ -750,6 +785,90 @@ def panelen(con: sqlite3.Connection, basis: Path, ontwikkelaar: bool = False) ->
     return uit
 
 
+def dash_panelen_actief(con: sqlite3.Connection, basis: Path, ontwikkelaar: bool = False) -> list[str]:
+    return [f"paneel:{man['id']}/{pn['id']}" for man, _, _ in actieve_manifesten(con, basis, ontwikkelaar)
+            for pn in man.get("panelen", []) or [] if pn.get("plek") == "dashboard"]
+
+
+def zet_vrije_indeling(con: sqlite3.Connection, basis: Path, pid: str, ind: dict, ontwikkelaar: bool = False) -> dict:
+    """Bewaart de indeling die de student zelf maakte in het paneel van een plugin met een vrije indeling."""
+    man = _manifest(basis, pid)
+    if man.get("indeling") != {"vrij": True} or "indeling" not in (man.get("rechten") or []):
+        raise PluginFout("Deze plugin mag de indeling niet aanpassen.")
+    ind = {k: v for k, v in (ind or {}).items() if k in ("dashboard", "menu")}
+    fouten = _controleer_indeling(ind, set(dash_panelen_actief(con, basis, ontwikkelaar)), set())
+    if fouten:
+        raise PluginFout(" ".join(fouten))
+    s = staat(con)
+    if pid not in s:
+        raise PluginFout("Deze plugin is niet geïnstalleerd.")
+    s[pid]["indeling_vrij"] = ind
+    zet_staat(con, s)
+    return ind
+
+
+# ------------------------------------------------------------------ eigen opslag voor plugins (1.3)
+OPSLAG_MAX = 2**20
+
+
+def _opslag_pad(basis: Path, pid: str) -> Path:
+    if not ID_RE.match(pid):
+        raise PluginFout("Ongeldige plugin.")
+    return mappen(basis)["data"] / f"{pid}.json"
+
+
+def lees_opslag(basis: Path, pid: str) -> dict:
+    p = _opslag_pad(basis, pid)
+    try:
+        return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def bewaar_opslag(basis: Path, pid: str, sleutel: str, waarde) -> None:
+    """Een plugin bewaart hier zijn eigen gegevens (bijvoorbeeld notities). Alleen op deze computer, max. 1 MB."""
+    if not isinstance(sleutel, str) or not 0 < len(sleutel) <= 64:
+        raise PluginFout("Een sleutel is een tekst van 1 tot 64 tekens.")
+    d = lees_opslag(basis, pid)
+    if waarde is None:
+        d.pop(sleutel, None)
+    else:
+        d[sleutel] = waarde
+    ruw = json.dumps(d, ensure_ascii=False)
+    if len(ruw.encode("utf-8")) > OPSLAG_MAX:
+        raise PluginFout("De opslag van deze plugin is vol (max. 1 MB).")
+    p = _opslag_pad(basis, pid)
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(ruw, encoding="utf-8")
+    tmp.replace(p)
+
+
+def vertaling(con: sqlite3.Connection, basis: Path, ontwikkelaar: bool = False) -> dict:
+    """De gekozen taal uit een taalplugin, met de teksten van de terugvaltaal eronder. Zonder taalplugin: Nederlands."""
+    for man, map_, info in actieve_manifesten(con, basis, ontwikkelaar):
+        talen = {t["code"]: t for t in man.get("talen", []) or [] if isinstance(t, dict) and t.get("code")}
+        if not talen:
+            continue
+        w = waarden(man, info)
+        code = str(w.get("taal") or "nl")
+        if code not in talen:
+            return {"code": "nl"}
+
+        def lees(c):
+            try:
+                return json.loads((map_ / talen[c]["bestand"]).read_text(encoding="utf-8"))
+            except (OSError, ValueError, KeyError):
+                return {}
+        teksten = {}
+        terug = str(w.get("terugval") or "")
+        if terug in talen and terug != code:
+            teksten.update(lees(terug))
+        teksten.update(lees(code))
+        return {"code": code, "naam": talen[code]["naam"], "richting": talen[code].get("richting", "ltr"),
+                "plugin": man["id"], "teksten": teksten}
+    return {"code": "nl"}
+
+
 def pakket_actief(con: sqlite3.Connection, basis: Path, pid: str = RECHTEN_PAKKET) -> bool:
     try:
         return any(man.get("id") == pid for man, _, _ in actieve_manifesten(con, basis))
@@ -809,12 +928,14 @@ def indeling(con: sqlite3.Connection, basis: Path, ontwikkelaar: bool = False) -
             uit["panelen"].append({"naam": f"paneel:{man['id']}/{pn['id']}", "plugin": man["id"], "id": pn["id"],
                                    "titel": pn["titel"], "hoogte": pn.get("hoogte", 240)})
         ind = man.get("indeling")
+        if ind == {"vrij": True}:
+            ind = info.get("indeling_vrij") or {}
         if not ind or (ind.get("als") and not waarden(man, info).get(ind["als"])):
             if dash_panelen:
                 uit["door"].append(man["naam"])
             continue
         uit["door"].append(man["naam"])
-        eigen = lambda n: f"paneel:{man['id']}/{n[7:]}" if n.startswith("paneel:") else n   # noqa: E731
+        eigen = lambda n: f"paneel:{man['id']}/{n[7:]}" if n.startswith("paneel:") and "/" not in n else n   # noqa: E731
         d, mn = ind.get("dashboard") or {}, ind.get("menu") or {}
         uit["dashboard"]["verberg"] = sorted(set(uit["dashboard"]["verberg"]) | set(d.get("verberg", [])))
         if d.get("volgorde"):
@@ -931,9 +1052,14 @@ def veilige_modus_actief(context: str = "app") -> bool:
     return VEILIGE_MODUS.get(context, False)
 
 
+LOGBOEK: list[dict] = []   # de laatste gebeurtenissen, voor het ontwikkelgereedschap
+
+
 def gebeurtenis(naam: str, con: sqlite3.Connection, basis: Path, meld: Callable[[str], None],
                 log: Callable[[str], None] = print, ontwikkelaar: bool = False, **data) -> None:
     """Stuurt een gebeurtenis naar meldingsregels (instellingen-plugins) en luisteraars (code-plugins)."""
+    LOGBOEK.append({"tijd": time.strftime("%H:%M:%S"), "naam": naam, "data": {k: str(v)[:200] for k, v in data.items()}})
+    del LOGBOEK[:-100]
     try:
         for man, _, info in actieve_manifesten(con, basis, ontwikkelaar):
             w = waarden(man, info)
@@ -1124,7 +1250,7 @@ def installeer_uit_winkel(con: sqlite3.Connection, cfg, pid: str, mag_code: bool
     if is_geblokkeerd(pid, str(p.get("versie", "")), w.get("geblokkeerd", [])):
         raise PluginFout("Deze plugin is door Collegio uitgezet en kan niet worden geïnstalleerd.")
     if p.get("code") and not p["geverifieerd"] and not mag_code:
-        raise PluginFout("Deze plugin bevat code en is nog niet Geverifieerd.")
+        raise PluginFout("Deze plugin bevat code en is nog niet nagelezen.")
     r = requests.get(p["download"], timeout=60)
     r.raise_for_status()
     if _pakket_hash(r.content) != p.get("sha256"):

@@ -415,6 +415,76 @@ def _maak_app():
     def plugin_instellingen(pid: str, data: dict):
         return _plugin_actie(lambda c: plg.zet_instellingen(c, cfg.basis, pid, dict(data.get("waarden") or {})))
 
+    @app.get("/api/vertaling")
+    def vertaling_ophalen():
+        c = con()
+        try:
+            return plg.vertaling(c, cfg.basis, is_ontwikkelaar(c) is not None)
+        finally:
+            c.close()
+
+    # ---- 1.3: eigen opslag, vrije indeling en ontwikkelgereedschap (alleen via de brug van een paneel)
+    @app.get("/api/plugins/{pid}/opslag")
+    def plugin_opslag(pid: str):
+        return _plugin_actie(lambda c: plg.lees_opslag(cfg.basis, pid))
+
+    @app.post("/api/plugins/{pid}/opslag")
+    def plugin_bewaar(pid: str, data: dict):
+        _plugin_actie(lambda c: plg.bewaar_opslag(cfg.basis, pid, data.get("sleutel"), data.get("waarde")))
+        return {"ok": True}
+
+    @app.get("/api/plugins/{pid}/indeling")
+    def plugin_indeling(pid: str):
+        c = con()
+        try:
+            dev = is_ontwikkelaar(c) is not None
+            info = plg.staat(c).get(pid, {})
+            namen = {p_["naam"]: p_["titel"] for p_ in plg.indeling(c, cfg.basis, dev)["panelen"]}
+            return {"eigen": info.get("indeling_vrij") or {}, "samen": plg.indeling(c, cfg.basis, dev),
+                    "blokken": sorted(plg.DASH_BLOKKEN), "verbergbaar": sorted(plg.DASH_VERBERGBAAR),
+                    "zones": ["boven", "hoofd", "zij", "onder"], "panelen": namen,
+                    "menu_verbergbaar": sorted(plg.MENU_VERBERGBAAR), "menu_volgorde": ["dashboard", "planning", "leren"]}
+        finally:
+            c.close()
+
+    @app.post("/api/plugins/{pid}/indeling")
+    def plugin_zet_indeling(pid: str, data: dict):
+        return _plugin_actie(lambda c: plg.zet_vrije_indeling(c, cfg.basis, pid, dict(data.get("indeling") or {}),
+                                                              is_ontwikkelaar(c) is not None))
+
+    def _alleen_dev():
+        c = con()
+        try:
+            if is_ontwikkelaar(c) is None:
+                raise HTTPException(403, "Dit werkt alleen als de ontwikkelaarsmodus aan staat.")
+        finally:
+            c.close()
+
+    @app.get("/api/ontwikkelaar/gebeurtenissen")
+    def dev_gebeurtenissen():
+        _alleen_dev()
+        return {"log": list(reversed(plg.LOGBOEK)), "soorten": plg.GEBEURTENISSEN}
+
+    @app.post("/api/ontwikkelaar/gebeurtenis")
+    def dev_gebeurtenis(data: dict):
+        _alleen_dev()
+        naam = str(data.get("naam") or "")
+        if naam not in plg.GEBEURTENISSEN:
+            raise HTTPException(400, "Onbekende gebeurtenis")
+        gebeurtenis(naam, **{k: str(v)[:200] for k, v in dict(data.get("data") or {}).items() if k in ("vak", "titel", "aantal")})
+        return {"ok": True}
+
+    @app.post("/api/ontwikkelaar/controleer")
+    def dev_controleer(data: dict):
+        _alleen_dev()
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            map_ = Path(d) / "plugin"
+            map_.mkdir()
+            (map_ / "plugin.json").write_text(str(data.get("tekst") or ""), encoding="utf-8")
+            man, fouten, waarsch = plg.controleer(map_)
+        return {"fouten": fouten, "waarschuwingen": waarsch, "naam": (man or {}).get("naam")}
+
     @app.delete("/api/plugins/{pid}")
     def plugin_verwijder(pid: str):
         _plugin_actie(lambda c: plg.verwijder(c, cfg.basis, pid))
@@ -521,6 +591,11 @@ def _maak_app():
         return _HTML(doel.read_text(encoding="utf-8", errors="replace"),
                      headers={"Content-Security-Policy": csp, "X-Content-Type-Options": "nosniff",
                               "Referrer-Policy": "no-referrer", "Cache-Control": "no-store"})
+
+    @app.get("/vertaal.js")
+    def vertaal_js():
+        from fastapi.responses import FileResponse
+        return FileResponse(STATIC / "vertaal.js", media_type="text/javascript")
 
     @app.get("/collegio-paneel.js")
     def paneel_sdk():
