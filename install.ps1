@@ -53,6 +53,7 @@ function Draai($exe, $argumenten) {   # zonder zwart venster; uitvoer gaat naar 
     $si.FileName = Join-Path $env:SystemRoot "System32\cmd.exe"
     $si.Arguments = "/d /c `"`"$exe`" $argumenten >> `"$Log`" 2>&1`""
     $si.UseShellExecute = $false; $si.CreateNoWindow = $true
+    $si.WorkingDirectory = (Get-Location).ProviderPath   # anders draait alles in de tijdelijke map van de installer
     return (Wacht ([System.Diagnostics.Process]::Start($si)))
 }
 function Fout($tekst) {
@@ -108,6 +109,7 @@ try {
         "Gemaakt door Collegio-Setup. Verwijderen.ps1 mag deze map daarom weggooien." | Out-File (Join-Path $Doel ".collegio-installatie") -Encoding utf8
     }
     Set-Location $Doel
+    [Environment]::CurrentDirectory = $Doel   # ook voor programma's die we hierna starten
 
     # 2. Python zoeken, anders zelf (alleen voor deze gebruiker) installeren
     Meld "Python zoeken…" 1
@@ -127,7 +129,7 @@ try {
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
         $gelukt = $false
         foreach ($u in $PY_URLS) {
-            try { (New-Object Net.WebClient).DownloadFile($u, $pyInst); $gelukt = $true; break } catch { "Download mislukt: $u $_" | Out-File $Log -Append }
+            try { (New-Object Net.WebClient).DownloadFile($u, $pyInst); $gelukt = $true; break } catch { "Download mislukt: $u $_" | Out-File $Log -Append -Encoding utf8 }
         }
         if (-not $gelukt) { Fout "Python kon niet worden gedownload. Controleer je internetverbinding." }
         $sig = Get-AuthenticodeSignature $pyInst
@@ -141,14 +143,15 @@ try {
         $py = Join-Path $env:LOCALAPPDATA "Programs\Python\Python313\python.exe"
         if ($code -ne 0 -or -not (Test-Path $py)) { Fout "Python installeren is niet gelukt (code $code)." }
     }
-    "Python: $py" | Out-File $Log -Append
+    "Python: $py" | Out-File $Log -Append -Encoding utf8
 
     # 3. Eigen omgeving voor Collegio
     Meld "Werkruimte voor Collegio maken…" 2
-    if (-not (Test-Path ".venv\Scripts\python.exe")) {
-        if ((Draai $py "-m venv .venv") -ne 0) { Fout "De werkruimte (.venv) kon niet worden gemaakt." }
-    }
     $vpy = Join-Path $Doel ".venv\Scripts\python.exe"
+    if (-not (Test-Path $vpy)) {
+        $code = Draai $py "-m venv `"$(Join-Path $Doel '.venv')`""
+        if ($code -ne 0 -or -not (Test-Path $vpy)) { Fout "De werkruimte (.venv) kon niet worden gemaakt (code $code)." }
+    }
     Draai $vpy "-m pip install --upgrade pip --quiet" | Out-Null
 
     # 4. Onderdelen downloaden; met NVIDIA-kaart ook de GPU-versie
@@ -156,8 +159,9 @@ try {
     try { & nvidia-smi *> $null; if ($LASTEXITCODE -eq 0) { $nvidia = $true } } catch {}
     if ($nvidia) { Meld "Onderdelen downloaden, met ondersteuning voor je NVIDIA-kaart (ongeveer 1 GB)…" 3; $extra = '-e ".[gpu]"' }
     else { Meld "Onderdelen downloaden (een paar honderd MB)…" 3; $extra = '-e "."' }
+    $extra = $extra.Replace('"."', "`"$Doel`"").Replace('".[gpu]"', "`"$($Doel)[gpu]`"")   # volledig pad, los van de werkmap
     if ((Draai $vpy "-m pip install $extra --quiet --disable-pip-version-check") -ne 0) {
-        Fout "Het downloaden van de onderdelen is niet gelukt. Controleer je internetverbinding."
+        Fout "Het installeren van de onderdelen is niet gelukt. Controleer je internetverbinding; in collegio-installatie.log staat wat er misging."
     }
 
     # 5. Mappen, starter, snelkoppelingen en de koppeling met Claude Desktop
