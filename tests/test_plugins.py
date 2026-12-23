@@ -251,4 +251,66 @@ if ontwikkelaar.beschikbaar():
     assert not ontwikkelaar.controleer_bytes(data + b" ", ontwikkelaar.onderteken_bytes(TMP / "beheer", data))
     print("Ontwikkelaarssleutels: ok")
 
+# --- 1.3: eigen opslag, vrije indeling en talen (met de echte winkelplugins als ze er zijn)
+P.bewaar_opslag(basis, "tester.opslag", "a", {"x": 1})
+assert P.lees_opslag(basis, "tester.opslag") == {"a": {"x": 1}}
+P.bewaar_opslag(basis, "tester.opslag", "a", None)
+assert P.lees_opslag(basis, "tester.opslag") == {}
+try:
+    P.bewaar_opslag(basis, "tester.opslag", "groot", "x" * (P.OPSLAG_MAX + 10))
+    raise AssertionError("opslag te groot")
+except P.PluginFout:
+    pass
+try:
+    P.lees_opslag(basis, "../ontsnap")
+    raise AssertionError("pad")
+except P.PluginFout:
+    pass
+
+vrij = maak(TMP / "bron" / "vrij", {**BASIS, "id": "tester.vrij", "soort": "uitbreiding", "collegio": ">=1.3",
+                                   "rechten": ["indeling"], "indeling": {"vrij": True}})
+assert not P.controleer(vrij)[1]
+zonder = maak(TMP / "bron" / "vrij2", {**BASIS, "id": "tester.vrij2", "soort": "uitbreiding", "collegio": ">=1.3",
+                                      "indeling": {"vrij": True}})
+assert P.controleer(zonder)[1], "vrije indeling zonder recht moet fout zijn"
+P.installeer_pakket(con, basis, P.pak_in(vrij))
+P.zet_aan(con, basis, "tester.vrij", True)
+P.zet_vrije_indeling(con, basis, "tester.vrij", {"menu": {"volgorde": ["planning", "leren"]}})
+assert P.indeling(con, basis)["menu"]["volgorde"][:2] == ["planning", "leren"], P.indeling(con, basis)
+P.verwijder(con, basis, "tester.vrij")
+print("Opslag en vrije indeling: ok")
+
+taal = maak(TMP / "bron" / "taal", {**BASIS, "id": "tester.taal", "soort": "uitbreiding", "collegio": ">=1.3",
+                                   "instellingen": [{"sleutel": "taal", "type": "keuze", "label": "Taal", "standaard": "nl",
+                                                     "opties": ["nl", "en", "ar"]},
+                                                    {"sleutel": "terugval", "type": "keuze", "label": "T", "standaard": "en",
+                                                     "opties": ["en", "nl"]}],
+                                   "talen": [{"code": "en", "naam": "English", "bestand": "en.json"},
+                                             {"code": "ar", "naam": "Arabisch", "bestand": "ar.json", "richting": "rtl"}]},
+            {"en.json": json.dumps({"Opslaan": "Save", "Sluiten": "Close"}),
+             "ar.json": json.dumps({"Opslaan": "حفظ"})})
+assert not P.controleer(taal)[1], P.controleer(taal)[1]
+P.installeer_pakket(con, basis, P.pak_in(taal))
+P.zet_aan(con, basis, "tester.taal", True)
+assert P.vertaling(con, basis)["code"] == "nl"
+P.zet_instellingen(con, basis, "tester.taal", {"taal": "ar"})
+v = P.vertaling(con, basis)
+assert v["richting"] == "rtl" and v["teksten"] == {"Opslaan": "حفظ", "Sluiten": "Close"}, v
+P.zet_instellingen(con, basis, "tester.taal", {"terugval": "nl"})
+assert P.vertaling(con, basis)["teksten"] == {"Opslaan": "حفظ"}
+P.verwijder(con, basis, "tester.taal")
+assert P.vertaling(con, basis) == {"code": "nl"}
+kapot = maak(TMP / "bron" / "taal2", {**BASIS, "id": "tester.taal2", "soort": "uitbreiding",
+                                     "talen": [{"code": "en", "naam": "E", "bestand": "weg.json"}]})
+assert len(P.controleer(kapot)[1]) >= 2
+print("Talen: ok")
+
+winkel = Path("/home/claude/winkelplugins")
+if winkel.exists():
+    for d in sorted(winkel.iterdir()):
+        if (d / "plugin.json").exists():
+            _, f, w = P.controleer(d)
+            assert not f and not w, (d.name, f, w)
+    print("Winkelplugins: ok")
+
 print("\nALLE PLUGINTESTS GESLAAGD")
