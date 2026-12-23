@@ -65,7 +65,7 @@ Zie ook de [voorwaarden voor plugins](VOORWAARDEN.md).
 
 ## Instellingen
 
-Met instellingen kan de student je plugin naar zijn eigen smaak aanpassen. Collegio maakt het instellingenscherm zelf; jij beschrijft alleen wat er instelbaar is.
+Met instellingen kan de student je plugin naar zijn eigen smaak aanpassen. Collegio maakt het instellingenscherm zelf; jij beschrijft alleen wat er instelbaar is. De student vindt ze sinds Collegio 0.6 onder **Instellingen › Plugins**, met een eigen pagina per plugin. Een taalplugin staat onder Instellingen › Algemeen, en een plugin met `"plek": "koppelingen"` onder Instellingen › Koppelingen.
 
 ```json
 "instellingen": [
