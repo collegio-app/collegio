@@ -1,6 +1,6 @@
 # Plugins maken voor Collegio
 
-Deze handleiding legt uit hoe je een plugin voor Collegio maakt. Een plugin is een map met een bestand `plugin.json` en eventueel andere bestanden, zoals afbeeldingen, een stylesheet of een paneel. Deze versie van de handleiding hoort bij **plugin-versie 1.2**.
+Deze handleiding legt uit hoe je een plugin voor Collegio maakt. Een plugin is een map met een bestand `plugin.json` en eventueel andere bestanden, zoals afbeeldingen, een stylesheet of een paneel. Deze versie van de handleiding hoort bij **plugin-versie 1.3**.
 
 Het uitgangspunt: je krijgt veel vrijheid in wat je bouwt, maar Collegio bewaakt altijd de grenzen. Een plugin kan het uiterlijk aanpassen, Claude sturen, meldingen geven, kaarten op het dashboard zetten en zelfs eigen schermen tonen, zonder dat hij ongemerkt bij gegevens of het internet kan.
 
@@ -50,6 +50,8 @@ Een plugin noemt vooraf alles wat hij mag. De student ziet dit voordat hij de pl
 | `planning` | leest de planning en mag taken afvinken |
 | `meldingen` | laat meldingen zien |
 | `claude` | geeft Claude extra gereedschap |
+| `indeling` | mag de student het dashboard en het menu vrij laten indelen (sinds 1.3) |
+| `ontwikkelaar` | mag in de ontwikkelaarsmodus gebeurtenissen bekijken en afvuren, manifesten controleren en plugins herladen (sinds 1.3) |
 
 ### Vaste regels
 
@@ -168,7 +170,14 @@ In `week.html`:
 </script>
 ```
 
-De brug kent `instellingen()`, `zetInstellingen({...})`, `thema()`, `vakken()`, `samenvattingen(vak)`, `samenvatting(vak, niveau, sleutel)`, `planning()`, `afvinken(id, klaar)`, `melding(tekst)` en `naar(doel)`. Vraagt een paneel iets waar de plugin geen recht op heeft, dan weigert Collegio. De kleuren van Collegio staan in je paneel als CSS-variabelen klaar, zoals `var(--accent)`, zodat je paneel er vanzelf bij past.
+De brug kent `instellingen()`, `zetInstellingen({...})`, `thema()`, `vakken()`, `samenvattingen(vak)`, `samenvatting(vak, niveau, sleutel)`, `planning()`, `afvinken(id, klaar)`, `melding(tekst)` en `naar(doel)`. Vraagt een paneel iets waar de plugin geen recht op heeft, dan weigert Collegio.
+
+Sinds plugin-versie 1.3 heeft de brug er een paar mogelijkheden bij:
+
+- **Eigen opslag** – Met `lees()` en `bewaar(sleutel, waarde)` bewaart een paneel zijn eigen gegevens, zoals notities. Dat blijft op de computer van de student en mag samen hooguit 1 MB zijn. Met `bewaar(sleutel, null)` gooi je iets weg.
+- **Vrije indeling** – Met het recht `indeling` en `"indeling": {"vrij": true}` mag de student in je paneel zelf het dashboard en het menu indelen. `indeling()` geeft de huidige indeling en de bouwstenen die er zijn, `zetIndeling({dashboard, menu})` bewaart de nieuwe. Daarvoor gelden dezelfde regels als hieronder bij Indeling.
+- **Ontwikkelaarsgereedschap** – Met het recht `ontwikkelaar`, en alleen als de ontwikkelaarsmodus aan staat, werken `plugins()`, `gebeurtenissen()`, `stuurGebeurtenis(naam, gegevens)`, `controleerManifest(json)` en `herladen()`.
+- **Open in hetzelfde venster** – `naar(doel)` opent Planning, Leren, de lezer en het transcript gewoon in het venster van Collegio. Er gaat geen tweede venster meer open. De kleuren van Collegio staan in je paneel als CSS-variabelen klaar, zoals `var(--accent)`, zodat je paneel er vanzelf bij past.
 
 ## Indeling
 
@@ -198,6 +207,33 @@ De onderdelen:
 - **als** – Optioneel: de sleutel van een schakelaar uit je instellingen. De indeling geldt dan alleen als die schakelaar aan staat. Zo kan de student zelf kiezen.
 
 Hebben meerdere plugins een indeling, dan tellen verborgen blokken bij elkaar op. Voor volgorde, zones en kolommen geldt de plugin die als laatste is geladen. Plugins met een indeling krijgen het label **Indeling**.
+
+## Talen
+
+Sinds plugin-versie 1.3 kan een plugin Collegio in een andere taal zetten. De plugin geeft per taal een JSON-bestand met de Nederlandse tekst als sleutel en de vertaling als waarde. Een stuk dat verandert, zoals een getal of een naam, schrijf je als `{x}`.
+
+```json
+"instellingen": [
+  { "sleutel": "taal", "type": "keuze", "label": "Taal", "standaard": "nl", "opties": ["nl", "en", "ar"] },
+  { "sleutel": "terugval", "type": "keuze", "label": "Nog niet vertaald", "standaard": "en", "opties": ["en", "nl"] }
+],
+"talen": [
+  { "code": "en", "naam": "English", "bestand": "talen/en.json" },
+  { "code": "ar", "naam": "العربية", "bestand": "talen/ar.json", "richting": "rtl" }
+]
+```
+
+```json
+{ "Opslaan": "Save", "{x} van {x}": "{x} of {x}" }
+```
+
+De onderdelen:
+
+- **taal** – De instelling die bepaalt welke taal de student ziet. Deze instelling is verplicht. Kiest de student `nl`, dan blijft alles Nederlands.
+- **terugval** – Optioneel: de taal voor teksten die in de gekozen taal nog ontbreken. Zonder terugval blijft zo'n tekst Nederlands.
+- **richting** – `rtl` voor talen die van rechts naar links lopen, zoals Arabisch. De hele app draait dan mee.
+
+Eigen inhoud wordt nooit vertaald: samenvattingen, transcripten, notities en alles wat de student typt, blijven zoals ze zijn. Een taalbestand mag hooguit 2 MB zijn.
 
 ## Code-plugins
 
