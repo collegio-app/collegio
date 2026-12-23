@@ -869,6 +869,28 @@ def vertaling(con: sqlite3.Connection, basis: Path, ontwikkelaar: bool = False) 
     return {"code": "nl"}
 
 
+# Namen waarmee Claude de taal van een samenvatting meekrijgt
+_TAALNAMEN = {"nl": "Nederlands", "en": "Engels", "de": "Duits", "fr": "Frans", "es": "Spaans", "pt": "Portugees",
+              "it": "Italiaans", "ru": "Russisch", "zh": "Chinees (vereenvoudigd)", "hi": "Hindi", "ar": "Arabisch",
+              "bn": "Bengaals", "id": "Indonesisch", "ja": "Japans", "tr": "Turks", "pl": "Pools"}
+
+
+def samenvattingstaal(con: sqlite3.Connection, basis: Path, ontwikkelaar: bool = False) -> dict:
+    """De taal waarin Claude samenvattingen schrijft. Standaard die van de app; een taalplugin kan hem apart laten kiezen
+    met de instelling 'samenvatting' ('app' of een taalcode)."""
+    for man, _, info in actieve_manifesten(con, basis, ontwikkelaar):
+        talen = {t["code"]: t for t in man.get("talen", []) or [] if isinstance(t, dict) and t.get("code")}
+        if not talen:
+            continue
+        w = waarden(man, info)
+        keuze = str(w.get("samenvatting") or "app")
+        code = str(w.get("taal") or "nl") if keuze == "app" else keuze
+        if code != "nl" and code not in talen:
+            code = "nl"
+        return {"code": code, "naam": _TAALNAMEN.get(code, talen.get(code, {}).get("naam", code))}
+    return {"code": "nl", "naam": "Nederlands"}
+
+
 def pakket_actief(con: sqlite3.Connection, basis: Path, pid: str = RECHTEN_PAKKET) -> bool:
     try:
         return any(man.get("id") == pid for man, _, _ in actieve_manifesten(con, basis))

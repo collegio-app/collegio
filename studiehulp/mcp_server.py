@@ -236,8 +236,14 @@ def schrijfstijl(vak: str) -> str:
         con = db.verbind(cfg.db_pad)
         try:
             stijlen = plugins.sjablonen(con, cfg.basis, _ontwikkelaar(con))
+            taal = plugins.samenvattingstaal(con, cfg.basis, _ontwikkelaar(con))
         finally:
             con.close()
+        if taal["code"] != "nl":
+            tekst += (f"\n\nTaal: schrijf de samenvatting, oefenvragen en uitleg in het {taal['naam']}; zo heeft de student het "
+                      "ingesteld. Het materiaal zelf is vaak Nederlands. Laat vaktermen die op het tentamen in het "
+                      "Nederlands terugkomen in het Nederlands staan en geef bij de eerste keer een vertaling tussen haakjes. "
+                      "Eigennamen, wetsartikelen, citaten en bronverwijzingen blijven zoals ze zijn.")
         if stijlen:
             tekst += "\n\nSamenvattingsstijlen uit plugins die de student heeft aangezet (volg ze, tenzij de student iets anders vraagt):\n"
             tekst += "\n".join(f"- {x['naam']} ({x['plugin']}){' — ' + x['wanneer'] if x['wanneer'] else ''}:\n  {x['tekst']}" for x in stijlen)
