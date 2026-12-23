@@ -187,6 +187,33 @@ def test_alles():
     assert schoon_html('<blockquote class="tip"><p><strong>Tip</strong></p></blockquote>') == '<blockquote class="tip"><p><strong>Tip</strong></p></blockquote>'
     print("Veilige opmaak: ok")
 
+    # Paden: vaknamen als '..' en paden die buiten de map van Collegio vallen, worden geweigerd (CWE-22)
+    from studiehulp.veilig import mapnaam, onder
+    for slecht in ("..", ".", "...", " .. ", "CON", "nul.txt", "", "/"):
+        try:
+            mapnaam(slecht)
+            raise AssertionError(slecht)
+        except ValueError:
+            pass
+    assert mapnaam("a/../b") == "a..b" and mapnaam("Vak.") == "Vak"
+    for delen in (("..", "Week onbekend"), ("Vak", ".."), ("Vak", "..", "..", "x.pdf"), ("..\\..",)):
+        try:
+            onder(cfg.inbox, *delen)
+            raise AssertionError(delen)
+        except ValueError:
+            pass
+    assert onder(cfg.inbox, "Vak", "Week 1", "a.pdf") == cfg.inbox / "Vak" / "Week 1" / "a.pdf"
+    try:
+        db.maak_vak(con, "..")
+        raise AssertionError("vak '..' aangemaakt")
+    except ValueError:
+        pass
+    con.execute("INSERT INTO vakken (naam, jargon, aangemaakt) VALUES ('..', '', ?)", (db.nu(),)); con.commit()
+    db._migreer(con)                                         # oude, onveilige naam krijgt een neutrale naam
+    assert not con.execute("SELECT 1 FROM vakken WHERE naam = '..'").fetchone()
+    assert materiaal._bestandsnaam("..") == "onbenoemd" and materiaal._bestandsnaam("Week 01.") == "Week 01"
+    print("Paden binnen de map van Collegio: ok")
+
     # Dubbel bestand wordt herkend
     (cfg.inbox / "Verbintenissenrecht").mkdir(exist_ok=True)
     import shutil
