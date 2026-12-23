@@ -584,6 +584,61 @@
   .topbalk .zoekknop.weg { visibility: hidden; }
   #palet.onder { background: transparent; box-shadow: none; overflow: visible; max-height: none; border-radius: 0; }
   #palet.onder .inv { background: var(--vlak); border-radius: 22px; box-shadow: var(--schaduw-hoog); border-bottom: 0; }
+  .topbalk { justify-content: flex-end; }
+  .topbalk .zoekknop { margin: 0; }
+  .topbalk.zoek-links { justify-content: flex-start; }
+  .topbalk.zoek-midden { justify-content: center; }
+
+  /* ---------- zijbalk: breedte, kant, inklappen (indeling 1.4) ---------- */
+  .app { grid-template-columns: var(--zijbreedte, 256px) 1fr; transition: grid-template-columns .25s var(--ease); }
+  .app.rechts { grid-template-columns: 1fr var(--zijbreedte, 256px); }
+  .app.rechts > nav { order: 2; border-right: 0; border-left: 1px solid var(--lijn); padding: 12px 0 8px 12px; }
+  .app.rechts .navlink { border-radius: 20px 0 0 20px; }
+  .app.rechts .ministatus, .app.rechts .navvoet { margin-left: 0; margin-right: 12px; }
+  nav { overflow: hidden; }
+  .navlijst { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+  .navlijst .navduw { flex: 1; min-height: 8px; }
+  .navsectie { display: flex; flex-direction: column; min-height: 0; }
+  .merk { position: relative; }
+  .merk .merknaam { flex: 1; white-space: nowrap; }
+  .merk .inklap { width: 32px; height: 32px; margin-left: auto; opacity: 0; transition: opacity .15s, background .12s; }
+  .merk:hover .inklap, .merk .inklap:focus-visible, .app.ingeklapt .merk .inklap { opacity: 1; }
+  .merk.weg .logo-img, .merk.weg .merknaam { display: none; }
+  .navvakken.compact .navlink { height: 30px; font-size: 13px; }
+  .naviconen { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 16px 4px 24px; }
+  .navicoon { all: unset; cursor: pointer; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; transition: background .12s, box-shadow .12s; }
+  .navicoon:hover { background: #f1f3f4; }
+  .navicoon.actief { background: var(--accent-licht); box-shadow: inset 0 0 0 2px var(--accent); }
+  .navicoon .plugletter { width: 26px; height: 26px; border-radius: 7px; font-size: 12px; }
+  .navicoon img.plugletter { object-fit: cover; }
+  .app.ingeklapt { grid-template-columns: 68px 1fr; }
+  .app.ingeklapt.rechts { grid-template-columns: 1fr 68px; }
+  .app.ingeklapt > nav { padding: 12px 6px 8px; }
+  .app.ingeklapt .merk { justify-content: center; padding: 6px 0 12px; }
+  .app.ingeklapt .merk .logo-img, .app.ingeklapt .merk .merknaam { display: none; }
+  .app.ingeklapt .merk .inklap { margin: 0; transform: scaleX(-1); }
+  .app.ingeklapt .navlink { justify-content: center; padding: 0; width: 48px; margin: 0 auto 2px; border-radius: 12px; font-size: 0; gap: 0; }
+  .app.ingeklapt .navlink > span:not(.tel):not(.bol):not(.vakbadge) { display: none; }
+  .app.ingeklapt .navlink .tel { position: absolute; top: 2px; right: 0; font-size: 10px; padding: 0 5px; line-height: 16px; }
+  .app.ingeklapt .navlink .bol { right: 4px; top: 6px; }
+  .app.ingeklapt .navlabel { font-size: 0; padding: 0; margin: 8px 10px; border-top: 1px solid var(--lijn); }
+  .app.ingeklapt .navlabel button { display: none; }
+  .app.ingeklapt .navvakken .vakbadge { width: 26px; height: 26px; border-radius: 8px; font-size: 10.5px; margin: 0; }
+  .app.ingeklapt .naviconen { flex-direction: column; align-items: center; padding: 2px 0; }
+  .app.ingeklapt .ministatus { margin: 0 auto 6px; padding: 8px; }
+  .app.ingeklapt .ministatus > span:not(.ring) { display: none; }
+  .app.ingeklapt .navvoet { flex-direction: column; align-items: center; margin: 6px 0 0; }
+  .app.ingeklapt .navvoet > span { display: none; }
+
+  /* ---------- dashboard: vrij raster (indeling 1.4) ---------- */
+  .dashraster { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--dashgap, 20px); align-items: start; }
+  .dashraster > .rastercel { min-width: 0; display: flex; flex-direction: column; gap: var(--dashgap, 20px); }
+  .rastercel:has(> #verwerkkaart:empty) { display: none; }
+  .app.rechts .fab { right: calc(var(--zijbreedte, 256px) + 28px); }
+  .app.rechts.ingeklapt .fab { right: 96px; }
+  .dashraster > .rastercel:empty, .rastercel:has(> [hidden]:only-child), .rastercel:has(> .pluginkaarten:empty) { display: none; }
+  @media (max-width: 1000px) { .dashraster > .rastercel { grid-column: 1 / -1 !important; } }
+  .dashgrid, .zijkolom, .hoofdkolom { gap: var(--dashgap, 20px); }
   #palet.onder .deel { margin-top: 8px; background: var(--vlak); border-radius: 16px; box-shadow: var(--schaduw-hoog); overflow: hidden; }
 </style>
 <link rel="stylesheet" href="/thema.css" id="themaCss">
@@ -598,6 +653,7 @@
   <symbol id="i-zon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
   <symbol id="i-zoek" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-zijbalk" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 10l-2 2 2 2"/></symbol>
   <symbol id="i-inst" viewBox="0 0 24 24"><path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.7l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="i-hulp" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6"/><path d="M12 17.5h.01"/></symbol>
   <symbol id="i-map" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
@@ -625,17 +681,21 @@
 
 <div class="app">
   <nav aria-label="Hoofdmenu">
-    <div class="merk"><img class="logo-img" src="/logo.svg" alt="">Collegio</div>
-    <button class="navlink" data-ga="vandaag"><svg class="i"><use href="#i-dash"/></svg>Dashboard<span class="tel" id="telVandaag" hidden></span></button>
-    <button class="navlink" id="planNav"><svg class="i"><use href="#i-kal"/></svg>Planning</button>
-    <button class="navlink" id="oefenNav"><svg class="i"><use href="#i-toets"/></svg>Leren<span class="tel" id="telLeren" hidden></span></button>
-    <div class="navlabel">Vakken <button id="nieuwVakNav" title="Vak toevoegen" aria-label="Vak toevoegen">+</button></div>
-    <div class="navvakken" id="navVakken"></div>
-    <div id="navPanelen"></div>
+    <div class="merk"><img class="logo-img" src="/logo.svg" alt=""><span class="merknaam">Collegio</span>
+      <button class="ikoonknop inklap" id="zijInklap" title="Zijbalk inklappen (Ctrl+\)" aria-label="Zijbalk inklappen" aria-expanded="true"><svg class="i"><use href="#i-zijbalk"/></svg></button></div>
+    <div class="navlijst" id="navLijst">
+      <button class="navlink" data-ga="vandaag" data-menu="dashboard"><svg class="i"><use href="#i-dash"/></svg>Dashboard<span class="tel" id="telVandaag" hidden></span></button>
+      <button class="navlink" id="planNav" data-menu="planning"><svg class="i"><use href="#i-kal"/></svg>Planning</button>
+      <button class="navlink" id="oefenNav" data-menu="leren"><svg class="i"><use href="#i-toets"/></svg>Leren<span class="tel" id="telLeren" hidden></span></button>
+      <div class="navsectie" data-menu="vakken"><div class="navlabel">Vakken <button id="nieuwVakNav" title="Vak toevoegen" aria-label="Vak toevoegen">+</button></div>
+        <div class="navvakken" id="navVakken"></div></div>
+      <div class="navsectie" id="navPanelen" data-menu="panelen"></div>
+      <div class="navduw"></div>
+      <button class="navlink" data-ga="plugins" data-menu="plugins"><svg class="i"><use href="#i-plug"/></svg>Plugins</button>
+      <button class="navlink" data-ga="instellingen" data-menu="instellingen"><svg class="i"><use href="#i-inst"/></svg>Instellingen</button>
+    </div>
     <div class="navonder">
       <div class="ministatus" id="miniStatus" hidden title="Bekijk de voortgang"><span class="ring" id="miniRing"></span><span><b id="miniTitel">Verwerken</b><span id="miniTekst"></span></span></div>
-      <button class="navlink" data-ga="plugins"><svg class="i"><use href="#i-plug"/></svg>Plugins</button>
-      <button class="navlink" data-ga="instellingen"><svg class="i"><use href="#i-inst"/></svg>Instellingen</button>
       <div class="navvoet">
         <button class="ikoonknop" id="openMap" title="Datamap openen"><svg class="i"><use href="#i-map"/></svg></button>
         <button class="ikoonknop" data-ga="hulp" title="Hulp en sneltoetsen" aria-label="Hulp"><svg class="i"><use href="#i-hulp"/></svg></button>
@@ -890,7 +950,9 @@ function toon() {
   m.scrollTop = 0;
   if (ROUTE.pagina === "vandaag") for (const [id, html] of Object.entries(DASHBEWAARD)) { const el = $("#" + id); if (el && !el.dataset.gevuld) el.outerHTML = html; }   // geen laadblokken bij terugkomen
   document.documentElement.removeAttribute("style");   // niet-opgeslagen voorbeeld van een plugin-instelling vervalt
-  tekenPaneelNav();
+  tekenPaneelNav(); zetToevoegen();
+  const pb = ROUTE.pagina === "vandaag" && PLUGDATA?.indeling?.dashboard?.paginabreedte;
+  if (pb && !scherm) $("#main > .pagina").style.maxWidth = { smal: "820px", normaal: "", breed: "1480px", vol: "none" }[pb] || "";
   naTekenen();
 }
 function wisselTab() {   // zelfde pagina, ander tabblad: kop en tabs blijven staan, alleen de inhoud wisselt
@@ -1137,7 +1199,7 @@ function tekenVandaag() {
     if (PLUGINS_UIT.has("planning")) tekenPluginKaarten({ herhalen: window.HERHALEN || 0, datum: new Date().toLocaleDateString(window.collegioLocale || "nl-NL", { weekday: "long", day: "numeric", month: "long" }) });
     try {
       const nieuw = (await api("/api/recent-bronnen")).slice(0, 4), el = $("#netBinnen");
-      if (el && nieuw.length) { el.hidden = false; if (el.closest(".dashgrid")?.querySelector(".hoofdkolom")) el.closest(".dashgrid").classList.remove("een"); vul(el.querySelector(".inh"), nieuw.map(b => `
+      if (el && nieuw.length) { el.hidden = false; if (el.closest(".dashgrid")?.querySelector(".hoofdkolom") && !el.closest(".dashgrid").hasAttribute("data-vast")) el.closest(".dashgrid").classList.remove("een"); vul(el.querySelector(".inh"), nieuw.map(b => `
         <div class="regel ${b.soort === "audio" && b.status === "klaar" ? "klik" : ""}" ${b.soort === "audio" && b.status === "klaar" ? `data-transcript="${b.id}"` : ""}>
           <span class="ico ${b.soort === "audio" ? "blauw" : ""}">${ico(b.soort === "audio" ? "audio" : "slides")}</span>
           <div class="wat"><b>${esc(titelZonderExt(b.titel))}</b><span>${esc(b.vak)} · ${geleden(b.toegevoegd)}</span></div>${statusPil(b)}
@@ -1156,10 +1218,9 @@ function tekenVandaag() {
   const dag = new Date().toLocaleDateString(window.collegioLocale || "nl-NL", { weekday: "long", day: "numeric", month: "long" });
   const op = STATUS.laatste_ophalen ? `Bijgewerkt om ${STATUS.laatste_ophalen}` : "Nog niet bijgewerkt";
   return `
-    <div class="paginakop"><div><h1>${groet()}</h1><p>${dag.charAt(0).toUpperCase() + dag.slice(1)}</p></div>
-      <div class="acties"><span class="zacht klein">${op}</span><button class="knop stil klein" data-actie="ophalen" title="Nieuwe colleges en bestanden ophalen">${ico("ververs")}Ophalen</button></div></div>
-    <div id="verwerkkaart">${verwerkInfo().bezig || STATUS.taken?.ophalen === "bezig" ? verwerkkaart() : ""}</div>
     ${dashIndeling({
+      kop: `<div class="paginakop"><div><h1>${groet()}</h1><p>${dag.charAt(0).toUpperCase() + dag.slice(1)}</p></div>
+      <div class="acties"><span class="zacht klein">${op}</span><button class="knop stil klein" data-actie="ophalen" title="Nieuwe colleges en bestanden ophalen">${ico("ververs")}Ophalen</button></div></div>`,
       aandacht: aandacht.length ? `<details class="kaart aandacht"><summary><span class="ico oranje">${ico("let")}</span><b>${aandacht.length === 1 ? "Eén ding vraagt aandacht" : aandacht.length + " dingen vragen aandacht"}</b><span class="zacht klein">Bekijken</span></summary>
       ${aandacht.map(a => `<div class="regel"><div class="wat"><b>${esc(a.tekst)}</b><span>${esc(a.sub)}</span></div>
         ${a.soort === "fout" ? `<button class="knop tweede klein" data-opnieuw="${a.b.id}">Opnieuw proberen</button>` :
@@ -1176,26 +1237,40 @@ function tekenVandaag() {
     })}`;
 }
 
-const DASH_ZONE = { aandacht: "boven", beurt: "boven", vandaag: "hoofd", samenvatten: "zij", kaarten: "zij", nieuw: "zij", verder: "onder" };
-function dashIndeling(blokken) {   // zet de blokken in volgorde en zones; plugins kunnen dit aanpassen (indeling)
-  const ind = PLUGDATA?.indeling?.dashboard || { verberg: [], volgorde: [], zone: {}, kolommen: null };
+const DASH_ZONE = { kop: "boven", aandacht: "boven", beurt: "boven", vandaag: "hoofd", samenvatten: "zij", kaarten: "zij", nieuw: "zij", verder: "onder" };
+const DASH_BREEDTE = { kop: 12, aandacht: 12, beurt: 12, vandaag: 8, samenvatten: 4, kaarten: 4, nieuw: 4, verder: 12 };
+function dashIndeling(blokken) {   // zet de blokken in volgorde en zones (of in een vrij raster); plugins kunnen dit aanpassen
+  const ind = { verberg: [], volgorde: [], zone: {}, kolommen: null, breedte: {}, hoogte: {}, ...(PLUGDATA?.indeling?.dashboard || {}) };
   for (const p of PLUGDATA?.indeling?.panelen || []) blokken[p.naam] = `<div class="kaart dashpaneel"><div class="kaartkop"><h2>${esc(p.titel)}</h2>
       <button class="knop stil klein" data-ga="paneel/${esc(p.plugin)}/${esc(p.id)}">Groot openen</button></div>
-      <iframe class="paneel dashframe" style="height:${+p.hoogte || 240}px" sandbox="allow-scripts" referrerpolicy="no-referrer" loading="lazy" data-plugin="${esc(p.plugin)}" title="${esc(p.titel)}" src="/plugin-paneel/${enc(p.plugin)}/${enc(p.id)}"></iframe></div>`;
-  const standaard = ["aandacht", "beurt", "vandaag", "samenvatten", "kaarten", ...(PLUGDATA?.indeling?.panelen || []).map(p => p.naam), "nieuw", "verder"];
+      <iframe class="paneel dashframe" style="height:${+ind.hoogte[p.naam] || +p.hoogte || 240}px" sandbox="allow-scripts" referrerpolicy="no-referrer" loading="lazy" data-plugin="${esc(p.plugin)}" title="${esc(p.titel)}" src="/plugin-paneel/${enc(p.plugin)}/${enc(p.id)}"></iframe></div>`;
+  const verwerk = `<div id="verwerkkaart">${verwerkInfo().bezig || STATUS.taken?.ophalen === "bezig" ? verwerkkaart() : ""}</div>`;
+  const standaard = ["kop", "aandacht", "beurt", "vandaag", "samenvatten", "kaarten", ...(PLUGDATA?.indeling?.panelen || []).map(p => p.naam), "nieuw", "verder"];
   const volgorde = [...ind.volgorde.filter(n => n in blokken), ...standaard.filter(n => !ind.volgorde.includes(n))];
-  const zones = { boven: [], hoofd: [], zij: [], onder: [] }, verborgen = [];
+  const stijl = ind.afstand ? ` style="--dashgap:${+ind.afstand}px"` : "", verborgen = [];
+  // de voortgangskaart komt direct na de kop, of bovenaan als de kop verborgen is
+  const naKop = n => n === "kop" || (ind.verberg.includes("kop") && n === volgorde.find(x => x !== "kop"));
+  if (ind.raster) {
+    const cellen = volgorde.filter(n => blokken[n] !== undefined).map(n => {
+      if (ind.verberg.includes(n)) { verborgen.push(blokken[n]); return n === "kop" ? `<div class="rastercel" style="grid-column:1/-1">${verwerk}</div>` : ""; }
+      const br = Math.min(12, Math.max(1, +ind.breedte[n] || DASH_BREEDTE[n] || 4));
+      return `<div class="rastercel" style="grid-column:span ${br}">${blokken[n]}</div>${n === "kop" ? `<div class="rastercel" style="grid-column:1/-1">${verwerk}</div>` : ""}`;
+    }).join("");
+    return `<div class="dashraster"${stijl}>${cellen}</div>${verborgen.length ? `<div hidden>${verborgen.join("")}</div>` : ""}`;
+  }
+  const zones = { boven: [], hoofd: [], zij: [], onder: [] };
   for (const n of volgorde) {
-    if (!blokken[n]) continue;
-    if (ind.verberg.includes(n)) { verborgen.push(blokken[n]); continue; }   // blijft bestaan (gegevens laden gewoon), maar onzichtbaar
+    if (blokken[n] === undefined) continue;
+    if (ind.verberg.includes(n)) { verborgen.push(blokken[n]); if (n === "kop") zones.boven.push(["verwerk", verwerk]); continue; }   // blijft bestaan, maar onzichtbaar
     zones[zones[ind.zone[n]] ? ind.zone[n] : (DASH_ZONE[n] || "zij")].push([n, blokken[n]]);
+    if (n === "kop") zones[zones[ind.zone[n]] ? ind.zone[n] : "boven"].push(["verwerk", verwerk]);
   }
   const een = ind.kolommen === 1, html = l => l.map(x => x[1]).join("");
   const hoofd = een ? [...zones.hoofd, ...zones.zij] : zones.hoofd, zij = een ? [] : zones.zij;
   const zichtbaar = l => l.some(([n]) => !["kaarten", "nieuw", "verder"].includes(n));   // die verschijnen pas als er iets in staat
-  return `${html(zones.boven)}
-    <div class="dashgrid ${een || !hoofd.length || !zichtbaar(zij) ? "een" : ""}">${hoofd.length ? `<div class="hoofdkolom">${html(hoofd)}</div>` : ""}${zij.length ? `<div class="zijkolom">${html(zij)}</div>` : ""}</div>
-    ${html(zones.onder)}${verborgen.length ? `<div hidden>${verborgen.join("")}</div>` : ""}`;
+  return `<div class="dashvrij"${stijl}>${html(zones.boven)}
+    <div class="dashgrid ${een || !hoofd.length || !zichtbaar(zij) ? "een" : ""}"${een ? " data-vast" : ""}>${hoofd.length ? `<div class="hoofdkolom">${html(hoofd)}</div>` : ""}${zij.length ? `<div class="zijkolom">${html(zij)}</div>` : ""}</div>
+    ${html(zones.onder)}</div>${verborgen.length ? `<div hidden>${verborgen.join("")}</div>` : ""}`;
 }
 
 /* ================= PLUGINS ================= */
@@ -1212,14 +1287,48 @@ const plugLabels = p => [p.geblokkeerd ? `<span class="pil fout" title="Er is ee
   p.panelen?.length ? `<span class="pil neutraal" title="Heeft eigen schermen, afgeschermd van internet en van Collegio">Paneel</span>` : "",
   p.kaarten ? `<span class="pil neutraal">Dashboardkaart</span>` : "", p.indeling ? `<span class="pil neutraal" title="Past de indeling van het dashboard of het menu aan. Zet de plugin uit om terug te gaan.">Indeling</span>` : "", p.waar === "ontwikkel" ? `<span class="pil waarsch">In ontwikkeling</span>` : ""].join("");
 async function laadPluginData() { PLUGDATA = await api("/api/plugins"); PLUGINS_UIT = new Set(PLUGDATA.uit); pasMenuToe(); return PLUGDATA; }
-function pasMenuToe() {   // menu-indeling uit plugins; Plugins en Instellingen blijven altijd staan
-  const ind = PLUGDATA?.indeling?.menu || { verberg: [], volgorde: [] };
-  const el = { dashboard: $('nav [data-ga="vandaag"]'), planning: $("#planNav"), leren: $("#oefenNav") };
-  const label = $("#nieuwVakNav")?.closest(".navlabel"); if (!label || !el.dashboard) return;
-  [...ind.volgorde, ...["dashboard", "planning", "leren"].filter(x => !ind.volgorde.includes(x))].forEach(k => el[k] && label.before(el[k]));
-  el.planning.hidden = PLUGINS_UIT.has("planning") || ind.verberg.includes("planning");
-  el.leren.hidden = PLUGINS_UIT.has("leren") || ind.verberg.includes("leren");
-  const geenVakken = ind.verberg.includes("vakken"); label.hidden = geenVakken; $("#navVakken").hidden = geenVakken;
+const MENU_STANDAARD = ["dashboard", "planning", "leren", "vakken", "panelen", "plugins", "instellingen"];
+function pasMenuToe() {   // indeling uit plugins voor zijbalk en bovenbalk; Plugins en Instellingen blijven altijd staan
+  const I = PLUGDATA?.indeling || {}, ind = I.menu || { verberg: [], volgorde: [] }, zb = I.zijbalk || {}, lijst = $("#navLijst");
+  if (!lijst) return;
+  const el = k => lijst.querySelector(`:scope > [data-menu="${k}"]`), duw = lijst.querySelector(".navduw");
+  const volg = [...(ind.volgorde || []).filter(k => MENU_STANDAARD.includes(k)), ...MENU_STANDAARD.filter(k => !(ind.volgorde || []).includes(k))];
+  volg.forEach(k => el(k) && lijst.append(el(k)));
+  // de opvulling komt vóór het blokje onderaan (Plugins/Instellingen), zolang die achteraan staan
+  let i = volg.length; while (i > 0 && ["plugins", "instellingen"].includes(volg[i - 1])) i--;
+  i < volg.length ? lijst.insertBefore(duw, el(volg[i])) : lijst.append(duw);
+  const weg = new Set(ind.verberg || []);
+  el("planning").hidden = PLUGINS_UIT.has("planning") || weg.has("planning");
+  el("leren").hidden = PLUGINS_UIT.has("leren") || weg.has("leren");
+  el("vakken").hidden = weg.has("vakken");
+  el("panelen").hidden = weg.has("panelen");
+  $("#navVakken").classList.toggle("compact", ind.vakken === "compact");
+  $(".merk").classList.toggle("weg", weg.has("merk"));
+  TOEVOEGEN_WEG = weg.has("toevoegen"); zetToevoegen();
+  const app = $(".app");
+  app.classList.toggle("rechts", zb.kant === "rechts");
+  zb.breedte ? app.style.setProperty("--zijbreedte", zb.breedte + "px") : app.style.removeProperty("--zijbreedte");
+  let keuze = null; try { keuze = localStorage.getItem("collegio-zijbalk"); } catch {}
+  zetIngeklapt(keuze ? keuze === "in" : !!zb.ingeklapt, false);
+  const bb = I.bovenbalk || {}, top = $(".topbalk");
+  top.classList.toggle("zoek-links", bb.zoeken === "links"); top.classList.toggle("zoek-midden", bb.zoeken === "midden");
+  tekenPaneelNav();
+}
+function zetIngeklapt(aan, bewaar = true) {
+  const app = $(".app"), knop = $("#zijInklap");
+  app.classList.toggle("ingeklapt", aan);
+  knop.title = aan ? "Zijbalk uitklappen (Ctrl+\\)" : "Zijbalk inklappen (Ctrl+\\)";
+  knop.setAttribute("aria-label", aan ? "Zijbalk uitklappen" : "Zijbalk inklappen"); knop.setAttribute("aria-expanded", String(!aan));
+  // ingeklapt: de naam van elk onderdeel als tooltip
+  $$("nav .navlink").forEach(b => { if (aan && !b.title) { b.title = b.textContent.trim(); b.dataset.autotitel = "1"; }
+    else if (!aan && b.dataset.autotitel) { b.removeAttribute("title"); delete b.dataset.autotitel; } });
+  if (bewaar) try { localStorage.setItem("collegio-zijbalk", aan ? "in" : "uit"); } catch {}
+}
+$("#zijInklap").onclick = () => zetIngeklapt(!$(".app").classList.contains("ingeklapt"));
+let TOEVOEGEN_WEG = false;
+function zetToevoegen() {   // de knop Toevoegen alleen waar je iets toevoegt: dashboard en vakpagina's
+  const fab = $("#toevoegenNav"); if (!fab) return;
+  fab.hidden = TOEVOEGEN_WEG || !["vandaag", "vak"].includes(ROUTE?.pagina || "vandaag");
 }
 
 function pluginFormulier(p) {
@@ -1268,9 +1377,15 @@ function bindFormulieren(na) {
 function tekenPaneelNav() {
   const el = $("#navPanelen"); if (!el) return;
   const menu = (PLUGDATA?.panelen || []).filter(p => p.plek === "menu");
-  el.innerHTML = menu.length ? `<div class="navlabel">Uit plugins</div>${menu.map(p => `<button class="navlink" data-ga="paneel/${esc(p.plugin)}/${esc(p.id)}" title="${esc(p.plugin_naam)}">
-    <svg class="i"><use href="#i-plug"/></svg><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.titel)}</span></button>`).join("")}` : "";
+  const stijl = PLUGDATA?.indeling?.menu?.panelen || "pictogrammen";
+  const plug = id => (PLUGDATA?.lijst || []).find(x => x.id === id) || { id, naam: id };
+  el.innerHTML = !menu.length ? "" : stijl === "lijst"
+    ? `<div class="navlabel">Uit plugins</div>${menu.map(p => `<button class="navlink" data-ga="paneel/${esc(p.plugin)}/${esc(p.id)}" title="${esc(p.plugin_naam)}">
+      <svg class="i"><use href="#i-plug"/></svg><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.titel)}</span></button>`).join("")}`
+    : `<div class="navlabel">Uit plugins</div><div class="naviconen">${menu.map(p => `<button class="navicoon" data-ga="paneel/${esc(p.plugin)}/${esc(p.id)}"
+      title="${esc(p.titel)}${p.titel !== p.plugin_naam ? " · " + esc(p.plugin_naam) : ""}" aria-label="${esc(p.titel)}">${plugLetter({ ...plug(p.plugin), naam: p.titel })}</button>`).join("")}</div>`;
   $$("#navPanelen [data-ga]").forEach(b => b.classList.toggle("actief", ROUTE.pagina === "paneel" && b.dataset.ga === `paneel/${ROUTE.arg}`));
+  if ($(".app").classList.contains("ingeklapt")) zetIngeklapt(true, false);
 }
 function tekenPaneel() {
   const [pid, id] = [ROUTE.arg.split("/")[0], ROUTE.arg.split("/").slice(1).join("/")];
@@ -1341,7 +1456,7 @@ async function tekenPluginKaarten(ctx = {}) {
   el.innerHTML = k.map((x, i) => `<div class="kaart pluginkaart"><span class="boven">${esc(x.plugin)}</span><b>${esc(vul_(x.titel))}</b>
       <p>${esc(vul_(x.tekst))}</p>${x.knop ? `<button class="knop stil klein" data-kaartnaar="${i}">${esc(x.knop.tekst)}</button>` : ""}</div>`).join("");
   el.querySelectorAll("[data-kaartnaar]").forEach(b => b.onclick = () => kaartNaar(k[+b.dataset.kaartnaar].knop.naar));
-  if (k.length && el.closest(".dashgrid")?.querySelector(".hoofdkolom")) el.closest(".dashgrid").classList.remove("een");
+  if (k.length && el.closest(".dashgrid")?.querySelector(".hoofdkolom") && !el.closest(".dashgrid").hasAttribute("data-vast")) el.closest(".dashgrid").classList.remove("een");
 }
 
 function tekenPlugins() {
@@ -1934,14 +2049,18 @@ function openPalet(tekst = "", vak = null) {
     const balk = knop.closest(".topbalk").getBoundingClientRect();
     const breed = Math.min(680, balk.width - 64);
     d.classList.add("onder");
-    Object.assign(d.style, { top: bron.top + "px", left: Math.max(16, bron.right - breed) + "px", width: breed + "px" });
+    const rel = (bron.left + bron.width / 2 - balk.left) / balk.width;   // waar het rondje staat: links, midden of rechts
+    PALET.kant = rel < .34 ? "links" : rel > .66 ? "rechts" : "midden";
+    const links = PALET.kant === "links" ? bron.left : PALET.kant === "rechts" ? bron.right - breed : bron.left + bron.width / 2 - breed / 2;
+    Object.assign(d.style, { top: bron.top + "px", left: Math.max(16, Math.min(innerWidth - breed - 16, links)) + "px", width: breed + "px" });
   } else { d.classList.remove("onder"); d.removeAttribute("style"); }
   d.showModal(); $("#paletIn").focus(); paletZoek();
   if (!bron.width) return;
   knop.classList.add("weg");
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const rest = Math.max(0, parseFloat(d.style.width) - bron.width);
-  d.querySelector(".inv").animate([{ clipPath: `inset(0 0 0 ${rest}px round 22px)` }, { clipPath: "inset(0 0 0 0 round 22px)" }],
+  const [l, r] = PALET.kant === "links" ? [0, rest] : PALET.kant === "midden" ? [rest / 2, rest / 2] : [rest, 0];
+  d.querySelector(".inv").animate([{ clipPath: `inset(0 ${r}px 0 ${l}px round 22px)` }, { clipPath: "inset(0 0 0 0 round 22px)" }],
     { duration: 300, easing: "cubic-bezier(.2,.8,.2,1)" });
   d.querySelector(".inv input").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, delay: 140, fill: "backwards" });
   d.querySelector(".deel").animate([{ opacity: 0, transform: "translateY(-10px) scaleY(.96)", transformOrigin: "top" }, { opacity: 1, transform: "none", transformOrigin: "top" }],
@@ -2002,6 +2121,7 @@ $("#paletRes").onmousemove = e => { const o = e.target.closest(".opt[data-i]"); 
 function kiesPalet(i) { const it = PALET.items[i]; if (!it) return; $("#palet").close(); it.doe(); }
 
 document.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === "\\") { e.preventDefault(); zetIngeklapt(!$(".app").classList.contains("ingeklapt")); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); $("#palet").open ? $("#palet").close() : openPalet(); }
   else if (e.key === "Escape" && $("#lade").classList.contains("open") && !$("dialog[open]")) sluitLade();
   else if (e.key === "/" && !e.target.closest("input, textarea, select") && !$("dialog[open]")) { e.preventDefault(); ROUTE.pagina === "vak" ? $("#vakZoek")?.focus() : openPalet(); }
