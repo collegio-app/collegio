@@ -52,6 +52,7 @@ Een plugin noemt vooraf alles wat hij mag. De student ziet dit voordat hij de pl
 | `claude` | geeft Claude extra gereedschap |
 | `indeling` | mag de student het dashboard en het menu vrij laten indelen (sinds 1.3) |
 | `ontwikkelaar` | mag in de ontwikkelaarsmodus gebeurtenissen bekijken en afvuren, manifesten controleren en plugins herladen (sinds 1.3) |
+| `schrijfwensen` | geeft Claude schrijfwensen voor samenvattingen via `sjablonen`; Collegio toont dit recht ook zelf als je het vergeet (sinds 0.6.3) |
 
 ### Vaste regels
 
@@ -60,6 +61,16 @@ Een paar regels gelden voor elke plugin, zonder uitzondering:
 1. Opnames en transcripten verlaten **nooit** de computer van de student.
 2. Een plugin noemt al zijn rechten en elk adres waar hij gegevens heen stuurt.
 3. Geen schadelijke of verborgen code, en niets wat de beveiliging van Collegio omzeilt.
+
+### Beveiliging in Collegio
+
+Sinds Collegio 0.6.3 bewaakt de app een aantal grenzen zelf:
+
+- **Geen externe bronnen** – Pagina's van Collegio laden niets van buiten de app. Een thema dat toch een adres op internet gebruikt, werkt daardoor gewoon niet.
+- **Panelen blijven binnen** – Een paneel kan geen verbinding maken met internet en ook niet naar een andere website navigeren.
+- **Eigen naamruimte** – Ids die beginnen met `collegio-app.` zijn voor plugins uit de winkel. Uit een bestand kun je zo'n id alleen in de ontwikkelaarsmodus installeren.
+- **Vervangen met toestemming** – Vervangt een plugin uit een bestand een plugin uit de winkel, dan vraagt Collegio het eerst. Zo'n plugin krijgt daarna het label "Uit een bestand".
+- **Opmaak zonder scripts** – Losse HTML in samenvattingen wordt opgeschoond: scripts, event-handlers en `javascript:`-links verdwijnen.
 
 Zie ook de [voorwaarden voor plugins](VOORWAARDEN.md).
 
@@ -120,6 +131,12 @@ Een samenvattingsstijl geeft Claude extra aanwijzingen bij het schrijven van sam
 ```
 
 Met `{{sleutel}}` vul je de waarde van een instelling in. Met `als` geldt de stijl alleen als die instelling aan staat.
+
+Een paar grenzen:
+
+- **Lengte** – Eén stijl is hooguit 8000 tekens, een plugin heeft er hooguit 20 en samen gaan ze tot 12.000 tekens mee naar Claude.
+- **Zichtbaar** – De student leest bij de instellingen van je plugin precies wat je aan Claude vraagt. Onzichtbare tekens worden weggehaald.
+- **Wensen, geen opdrachten** – Claude krijgt je tekst als schrijfwens. Hij kan de regels van Collegio niet opzijzetten, en Claude stuurt nooit materiaal ergens heen omdat een stijl dat vraagt.
 
 ## Meldingen
 
