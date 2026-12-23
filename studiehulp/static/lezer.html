@@ -266,6 +266,7 @@
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
 </style>
 <link rel="stylesheet" href="/thema.css" id="themaCss">
+<script src="/vertaal.js" defer></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
@@ -316,7 +317,7 @@
     <div class="kbd-tip">Selecteer tekst om te markeren. Sneltoetsen: <kbd>?</kbd></div>
   </aside>
 
-  <main><div id="oudBanner"></div><article id="artikel"><div class="laden"><div><div class="spinner"></div>Samenvatting laden…</div></div></article></main>
+  <main><div id="oudBanner"></div><article id="artikel" translate="no"><div class="laden"><div><div class="spinner"></div>Samenvatting laden…</div></div></article></main>
 
   <aside class="rechts" id="rechts">
     <div class="sectiekop" style="display:flex;justify-content:space-between">Notities <span id="opgeslagen" style="text-transform:none;letter-spacing:0;font-weight:400"></span></div>
@@ -406,7 +407,7 @@ async function laad(versie = 0) {
   document.title = `${d.titel} · ${d.vak}`;
   $("#titel").textContent = `${d.vak} · ${d.titel}`;
   const min = Math.max(1, Math.round(d.woorden / 200));
-  $("#sub").textContent = `${min} min lezen · versie ${d.versie} · ${new Date(d.aangemaakt).toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric" })}`;
+  $("#sub").textContent = `${min} min lezen · versie ${d.versie} · ${new Date(d.aangemaakt).toLocaleDateString(window.collegioLocale || "nl-NL", { day: "numeric", month: "long", year: "numeric" })}`;
   $("#versie").innerHTML = d.versies.map(v => `<option value="${v.versie}" ${v.versie === d.versie ? "selected" : ""}>Versie ${v.versie}${v.versie === d.versies.at(-1).versie ? " (nieuwste)" : ""}</option>`).join("");
   $("#versie").classList.toggle("verborgen", d.versies.length < 2);
   $("#knopWijz").classList.toggle("verborgen", d.versies.length < 2 || d.versie === d.versies[0].versie);
@@ -654,7 +655,7 @@ function tekenNotities(nieuwId) {
       <div class="soort"><span>${SOORTEN[a.kleur].label}</span>${a._wees ? `<span title="Deze tekst staat niet meer in deze versie">niet in deze versie</span>` : ""}</div>
       <div class="citaat">${esc(a.citaat)}</div>
       <textarea rows="1" placeholder="Opmerking…">${esc(a.opmerking)}</textarea>
-      <div class="voet"><span>${new Date(a.gewijzigd).toLocaleDateString("nl-NL", { day: "numeric", month: "short" })}</span><button data-act="weg">Verwijderen</button></div>
+      <div class="voet"><span>${new Date(a.gewijzigd).toLocaleDateString(window.collegioLocale || "nl-NL", { day: "numeric", month: "short" })}</span><button data-act="weg">Verwijderen</button></div>
     </div>`).join("")
     : `<div class="leeg"><svg class="i"><use href="#i-notitie"/></svg><br>${S.ann.length ? "Geen markeringen met dit filter." : "Selecteer tekst in de samenvatting om te markeren of een opmerking te plaatsen."}</div>`;
   $$(".kaart").forEach(k => {
@@ -728,7 +729,7 @@ async function toonBron(ref) {
     if (r.soort === "audio") media = `<${r.video ? "video" : "audio"} id="speler" controls preload="metadata" src="/api/bron/${r.bron_id}/bestand"></${r.video ? "video" : "audio"}>`;
     else if (r.png && r.soort === "toets") media = `<img src="/api/toets/${r.toets_id}/${r.slide}.png" alt="">`;
     else if (r.png) media = `<img src="/api/slide/${r.bron_id}/${r.slide}.png" alt="">`;
-    if (r.soort === "audio") media += `<button class="knop licht" style="margin-bottom:10px" onclick="(window.pywebview?.api?.venster ? window.pywebview.api.venster('/transcript?bron=${r.bron_id}&t=${Math.floor(r.tijd || 0)}', 'Transcript · Collegio', 1400, 900) : window.open('/transcript?bron=${r.bron_id}&t=${Math.floor(r.tijd || 0)}', '_blank', 'width=1400,height=900'))">Volledig transcript openen vanaf dit moment ↗</button>`;
+    if (r.soort === "audio") media += `<button class="knop licht" style="margin-bottom:10px" onclick="(top.collegioOpen ? top.collegioOpen('/transcript?bron=${r.bron_id}&t=${Math.floor(r.tijd || 0)}') : window.pywebview?.api?.venster ? window.pywebview.api.venster('/transcript?bron=${r.bron_id}&t=${Math.floor(r.tijd || 0)}', 'Transcript · Collegio', 1400, 900) : window.open('/transcript?bron=${r.bron_id}&t=${Math.floor(r.tijd || 0)}', '_blank', 'width=1400,height=900'))">Volledig transcript openen vanaf dit moment ↗</button>`;
     $("#ladeMedia").innerHTML = media; $("#ladeTekst").innerHTML = r.html;
     const sp = $("#speler");
     if (sp && r.tijd != null) sp.addEventListener("loadedmetadata", () => { sp.currentTime = Math.max(0, r.tijd - 3); sp.play().catch(() => {}); }, { once: true });
@@ -853,7 +854,7 @@ $("#modus").onclick = async e => {
 $("#versie").onchange = e => laad(+e.target.value);
 $("#knopWijz").onclick = () => { S.vergelijk = !S.vergelijk; laad(S.versie); if (S.vergelijk) melding("Nieuwe of gewijzigde stukken hebben een groene rand."); };
 $("#knopNotities").onclick = () => document.body.classList.toggle("notities-open");
-$("#sluit").onclick = () => { window.close(); setTimeout(() => history.length > 1 ? history.back() : location.href = "/", 150); };
+$("#sluit").onclick = () => { if (window.top !== window) { top.history.back(); return; } window.close(); setTimeout(() => history.length > 1 ? history.back() : location.href = "/", 150); };
 
 $("#claudeSnap").onclick = () => {
   const n = S.ann.filter(a => a.kleur === "roze").length;

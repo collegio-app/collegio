@@ -32,6 +32,16 @@
     afvinken: m("afvinken"),                  // (taakId, klaar) — recht: planning
     melding: m("melding"),                    // (tekst) — recht: meldingen
     naar: m("naar"),                          // ("planning" | "leren" | "dashboard" | "vak:Naam")
+    // vanaf plugin-versie 1.3
+    lees: m("lees"),                          // (sleutel) -> waarde; zonder sleutel: alles. Eigen opslag, alleen op deze computer
+    bewaar: m("bewaar"),                      // (sleutel, waarde); waarde null wist. Max. 1 MB per plugin
+    indeling: m("indeling"),                  // recht: indeling — huidige indeling en de bouwstenen
+    zetIndeling: m("zetIndeling"),            // ({dashboard, menu}) — recht: indeling, alleen met "indeling": {"vrij": true}
+    plugins: m("plugins"),                    // recht: ontwikkelaar — alle plugins met fouten en laadfouten
+    gebeurtenissen: m("gebeurtenissen"),      // recht: ontwikkelaar — de laatste gebeurtenissen
+    stuurGebeurtenis: m("stuurGebeurtenis"),  // (naam, data) — recht: ontwikkelaar — om meldingsregels te testen
+    controleerManifest: m("controleerManifest"), // (tekst van plugin.json) — recht: ontwikkelaar
+    herladen: m("herladen"),                  // recht: ontwikkelaar — plugins opnieuw laden
   };
   // Kleuren van Collegio meteen als CSS-variabelen beschikbaar maken
   vraag("thema").then(t => { for (const [k, v] of Object.entries(t || {})) document.documentElement.style.setProperty("--" + k, v); }).catch(() => {});

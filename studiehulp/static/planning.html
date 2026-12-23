@@ -124,6 +124,7 @@
   @media (max-width: 820px) { .kolommen { grid-template-columns: 1fr; } .kolom { border-left: 0; border-top: 1px solid var(--lijn); } .wrap { padding: 18px 14px 60px; } }
 </style>
 <link rel="stylesheet" href="/thema.css" id="themaCss">
+<script src="/vertaal.js" defer></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
@@ -326,6 +327,13 @@ document.addEventListener("click", async e => {
 });
 document.addEventListener("toggle", e => { const m = e.target.dataset?.week; if (m) e.target.open ? OPEN.add(m) : OPEN.delete(m); }, true);
 laad().catch(e => { $("#app").innerHTML = `<div class="kaart leeg"><b>Planning laden mislukt</b><p class="zacht">${esc(e.message)}</p></div>`; });
+</script>
+<script>
+/* In het Collegio-venster: een link naar "/" gaat terug naar het dashboard, zonder de pagina te verlaten */
+if (window.top !== window) document.addEventListener("click", e => {
+  const a = e.target.closest('a[href="/"]'); if (!a) return;
+  e.preventDefault(); top.location.hash = "#/vandaag";
+});
 </script>
 </body>
 </html>

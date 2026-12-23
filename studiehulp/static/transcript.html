@@ -132,6 +132,7 @@
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 <link rel="stylesheet" href="/thema.css" id="themaCss">
+<script src="/vertaal.js" defer></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
@@ -169,7 +170,7 @@
 </header>
 
 <div class="indeling">
-  <main><div class="transcript" id="transcript"><div class="laden"><div class="spinner"></div>Transcript laden…</div></div></main>
+  <main><div class="transcript" id="transcript" translate="no"><div class="laden"><div class="spinner"></div>Transcript laden…</div></div></main>
   <aside>
     <div id="videoPlek"></div>
     <div class="sectiekop">Slide op dit moment</div>
@@ -441,7 +442,7 @@ $("#ankerInfo").onclick = async e => {
   catch (err) { melding(err.message); }
 };
 $("#knopDown").onclick = () => location.href = `/api/transcript/${BRON}/tekst`;
-$("#sluit").onclick = () => { window.close(); setTimeout(() => history.length > 1 ? history.back() : location.href = "/", 150); };
+$("#sluit").onclick = () => { if (window.top !== window) { top.history.back(); return; } window.close(); setTimeout(() => history.length > 1 ? history.back() : location.href = "/", 150); };
 document.addEventListener("keydown", e => {
   if (e.target.closest?.("input, textarea, [contenteditable=true]") || dlg.open || kies.open) return;
   if (e.key === " ") { e.preventDefault(); $("#speel").click(); }

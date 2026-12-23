@@ -240,7 +240,7 @@
   /* ---------- zoekvenster (Ctrl K) ---------- */
   #palet { width: min(680px, 94vw); top: 12vh; margin-top: 0; }
   /* zoeken als uitklapmenu onder (over) de zoekbalk */
-  #palet.onder { position: fixed; margin: 0; inset: auto; border-radius: 22px 22px 16px 16px; box-shadow: var(--schaduw-hoog); }
+  #palet.onder { position: fixed; margin: 0; inset: auto; }
   #palet.onder::backdrop { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; animation: none; }
   #palet.onder .inv { padding: 0 18px; height: 44px; }
   #palet.onder .inv input { font-size: 14.5px; }
@@ -329,7 +329,7 @@
   .ophaalkaart { padding: 18px 22px; margin-bottom: 8px; }
   .ophaalkaart .kop2 { display: flex; gap: 14px; align-items: center; }
   .ophaalkaart .ico { width: 40px; height: 40px; border-radius: 11px; background: var(--accent-licht); color: var(--accent); display: grid; place-items: center; flex: none; }
-  .ophaalkaart .ico svg { width: 20px; height: 20px; animation: draai 1.4s linear infinite; }
+  .ophaalkaart .ico svg { width: 20px; height: 20px; animation: draai 1.4s linear infinite reverse; }   /* pijlen wijzen tegen de klok in */
   .ophaalkaart .wat { flex: 1; min-width: 0; }
   .ophaalkaart .wat b { display: block; }
   .ophaalkaart .dl { margin-top: 12px; font-size: 13px; }
@@ -499,6 +499,8 @@
   .pagina { animation: none; }
   .pagina.stil > *, .pagina.stil .verschijn { animation: none; }
   /* tabbladen wisselen: alleen de inhoud verandert, de markering glijdt mee */
+  .pagina.volle { max-width: none; padding: 0; animation: in .2s var(--ease); }
+  iframe.scherm { border: 0; display: block; width: 100%; height: calc(100vh - 68px); background: var(--bg); }
   .tabinkt { position: absolute; left: 0; top: 0; pointer-events: none; transform-origin: 0 0; z-index: 0; }
   .tabs .tabinkt { height: 2px; background: var(--accent); }
   .instnav .tabinkt { background: var(--vlak); box-shadow: var(--schaduw); border-radius: var(--r-klein); }
@@ -575,10 +577,17 @@
   .knop.vasthouden.bevestigd { animation: bevestigd .3s ease-out; }
   @keyframes bevestigd { 40% { transform: scale(1.04); } }
   /* search expand: de zoekbalk zelf */
-  .topbalk .zoekknop { transition: box-shadow .2s, width .28s cubic-bezier(.2,.8,.2,1); }
-  .topbalk .zoekknop:hover, .topbalk .zoekknop:focus-visible { width: min(640px, 100%); }
+  /* search expand: een rond knopje dat uitgroeit tot een hele zoekbalk; de resultaten komen eronder */
+  .topbalk .zoekknop { width: 44px; padding: 0; justify-content: center; cursor: pointer; transition: box-shadow .2s, transform .2s var(--ease); }
+  .topbalk .zoekknop:hover { transform: scale(1.06); }
+  .topbalk .zoekknop .label, .topbalk .zoekknop kbd { display: none; }
+  .topbalk .zoekknop.weg { visibility: hidden; }
+  #palet.onder { background: transparent; box-shadow: none; overflow: visible; max-height: none; border-radius: 0; }
+  #palet.onder .inv { background: var(--vlak); border-radius: 22px; box-shadow: var(--schaduw-hoog); border-bottom: 0; }
+  #palet.onder .deel { margin-top: 8px; background: var(--vlak); border-radius: 16px; box-shadow: var(--schaduw-hoog); overflow: hidden; }
 </style>
 <link rel="stylesheet" href="/thema.css" id="themaCss">
+<script src="/vertaal.js" defer></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
@@ -636,7 +645,7 @@
     </div>
   </nav>
   <div class="kolom">
-    <header class="topbalk"><button class="zoekknop" id="zoekOpen"><svg class="i"><use href="#i-zoek"/></svg>Zoek in colleges, slides en samenvattingen<kbd>Ctrl K</kbd></button></header>
+    <header class="topbalk"><button class="zoekknop" id="zoekOpen" title="Zoeken (Ctrl K)" aria-label="Zoeken in colleges, slides en samenvattingen (Ctrl K)"><svg class="i"><use href="#i-zoek"/></svg><span class="label">Zoek in colleges, slides en samenvattingen</span><kbd>Ctrl K</kbd></button></header>
     <main id="main"></main>
   </div>
   <button class="fab" id="toevoegenNav" aria-label="Toevoegen"><svg class="i"><use href="#i-plus"/></svg><span class="tekst">Toevoegen</span></button>
@@ -720,8 +729,8 @@
 <!-- Zoekvenster -->
 <dialog id="palet">
   <div class="inv"><svg class="i" style="color:var(--zachter)"><use href="#i-zoek"/></svg><input type="search" id="paletIn" placeholder="Zoek in colleges, slides en samenvattingen, of ga naar…" autocomplete="off"></div>
-  <div class="res" id="paletRes"></div>
-  <div class="voet"><span><kbd>↑</kbd> <kbd>↓</kbd> kiezen</span><span><kbd>Enter</kbd> openen</span><span><kbd>Esc</kbd> sluiten</span></div>
+  <div class="deel"><div class="res" id="paletRes"></div>
+  <div class="voet"><span><kbd>↑</kbd> <kbd>↓</kbd> kiezen</span><span><kbd>Enter</kbd> openen</span><span><kbd>Esc</kbd> sluiten</span></div></div>
 </dialog>
 
 <aside class="lade" id="lade">
@@ -801,7 +810,7 @@ function tijd(s) {
   return (u ? u + ":" + String(m).padStart(2, "0") : m) + ":" + String(sec).padStart(2, "0");
 }
 function duurTekst(s) { const m = Math.round((s || 0) / 60); return m >= 60 ? `${Math.floor(m / 60)} u ${m % 60} min` : `${m} min`; }
-function datum(iso, opties = { day: "numeric", month: "short" }) { if (!iso) return ""; return new Date(iso).toLocaleDateString("nl-NL", opties); }
+function datum(iso, opties = { day: "numeric", month: "short" }) { if (!iso) return ""; return new Date(iso).toLocaleDateString(window.collegioLocale || "nl-NL", opties); }
 function geleden(iso) {
   if (!iso) return ""; const s = (Date.now() - new Date(iso)) / 1000;
   if (s < 90) return "zojuist"; if (s < 3600) return `${Math.round(s / 60)} min geleden`; if (s < 86400) return `${Math.round(s / 3600)} uur geleden`;
@@ -828,9 +837,15 @@ async function kopieer(tekst, uitleg = null) {
   const r = await post("/api/claude/open", {}).catch(() => ({ ok: false }));
   melding(uitleg || (r.ok ? "Opdracht staat klaar en Claude is geopend. Plak met Ctrl+V." : "Opdracht gekopieerd. Open Claude Desktop en plak met Ctrl+V."));
 }
-function nieuwVenster(url, titel, breed = 1200, hoog = 900) {   // in het eigen Collegio-venster: een tweede venster; anders een pop-up
-  if (window.pywebview?.api?.venster) { window.pywebview.api.venster(url, titel, breed, hoog); return; }
-  if (!window.open(url, "_blank", `width=${breed},height=${hoog}`)) location.href = url;
+function nieuwVenster(url) {   // alles in hetzelfde venster: Leren, Planning, de lezer en transcripten openen binnen Collegio
+  ga("scherm/" + encodeURIComponent(url));
+}
+window.collegioOpen = nieuwVenster;   // voor de schermen zelf (bijv. vanuit de lezer naar een transcript)
+const SCHERMEN = { "/planning": "Planning", "/oefenen": "Leren", "/lezer": "Lezer", "/transcript": "Transcript" };
+function tekenScherm() {
+  const url = ROUTE.arg, pad = url.split("?")[0];
+  if (!SCHERMEN[pad]) return `<div class="leeg">Dit scherm bestaat niet.</div>`;
+  return `<iframe class="scherm" src="${esc(url)}" title="${esc(SCHERMEN[pad])}"></iframe>`;
 }
 function openOefenen(vak, week) {
   nieuwVenster("/oefenen" + (vak ? `?vak=${enc(vak)}${week ? `&week=${week}` : ""}` : ""), "Leren · Collegio");
@@ -867,8 +882,11 @@ function toon() {
   if (vorige && vorige.pagina === ROUTE.pagina && vorige.arg !== ROUTE.arg && wisselTab()) return;
   $$("nav [data-ga]").forEach(b => b.classList.toggle("actief", b.dataset.ga === ROUTE.pagina || b.dataset.ga === `${ROUTE.pagina}/${ROUTE.arg}`));
   const m = $("#main");
-  const r = { vandaag: tekenVandaag, vak: tekenVak, instellingen: tekenInstellingen, hulp: tekenHulp, plugins: tekenPlugins, paneel: tekenPaneel }[ROUTE.pagina] || tekenVandaag;
-  m.innerHTML = `<div class="pagina">${uitlogBalk()}${updateBalk()}${r()}</div>`;
+  const r = { vandaag: tekenVandaag, vak: tekenVak, instellingen: tekenInstellingen, hulp: tekenHulp, plugins: tekenPlugins, paneel: tekenPaneel, scherm: tekenScherm }[ROUTE.pagina] || tekenVandaag;
+  const scherm = ROUTE.pagina === "scherm";
+  $("#planNav").classList.toggle("actief", scherm && ROUTE.arg.startsWith("/planning"));
+  $("#oefenNav").classList.toggle("actief", scherm && ROUTE.arg.startsWith("/oefenen"));
+  m.innerHTML = scherm ? `<div class="pagina volle">${r()}</div>` : `<div class="pagina">${uitlogBalk()}${updateBalk()}${r()}</div>`;
   m.scrollTop = 0;
   if (ROUTE.pagina === "vandaag") for (const [id, html] of Object.entries(DASHBEWAARD)) { const el = $("#" + id); if (el && !el.dataset.gevuld) el.outerHTML = html; }   // geen laadblokken bij terugkomen
   document.documentElement.removeAttribute("style");   // niet-opgeslagen voorbeeld van een plugin-instelling vervalt
@@ -1057,7 +1075,7 @@ async function tekenDashPlanning() {
     return `<button class="aftel" data-ga="vak/${esc(t.vak || "")}" title="${pv.klaar} van ${pv.taken} taken af"><span class="stip" style="background:${fg}"></span>${esc(t.vak || t.titel)}<b>${dagen(t.datum)} d</b>
       <span class="minibalk" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Voortgang ${esc(t.vak || "")}"><i style="width:${pct}%;background:${fg}"></i></span></button>`; }).join("")
     + (!PLUGINS_UIT.has("leren") && window.HERHALEN ? `<button class="aftel" id="statHerhaal"><span class="stip" style="background:var(--accent)"></span>Herhalen<b>${window.HERHALEN}</b></button>` : "");
-  vul(beurtEl, `<div class="kaart beurtkaart">${volgende ? `<div class="beurt"><div class="wat"><span class="boven">Nu aan de beurt${volgende.datum < v ? " · van " + new Date(volgende.datum + "T12:00").toLocaleDateString("nl-NL", { weekday: "long" }) : ""}</span>
+  vul(beurtEl, `<div class="kaart beurtkaart">${volgende ? `<div class="beurt"><div class="wat"><span class="boven">Nu aan de beurt${volgende.datum < v ? " · van " + new Date(volgende.datum + "T12:00").toLocaleDateString(window.collegioLocale || "nl-NL", { weekday: "long" }) : ""}</span>
       <h2>${esc(volgende.titel)}</h2><span class="zacht">${esc(volgende.vak || "Algemeen")} · ${duurKort(volgende.minuten)}</span></div>
       <div class="beurtknoppen"><button class="knop stil" id="beurtLater" title="Naar morgen verplaatsen">Later</button><button class="knop tweede" id="beurtKlaar">${ico("vink")}Afvinken</button><button class="knop" id="beurtStart">Beginnen</button></div></div>`
     : `<div class="beurt"><div class="wat"><span class="boven">Nu aan de beurt</span><h2>Alles voor vandaag is af</h2><span class="zacht">Morgen staat er weer iets klaar.</span></div></div>`}
@@ -1073,7 +1091,7 @@ async function tekenDashPlanning() {
   const eerste = tent[0];
   tekenPluginKaarten({ "vandaag.open": nu.filter(t => werk(t) && !t.klaar).length, "vandaag.klaar": nu.filter(t => werk(t) && t.klaar).length,
     "vandaag.totaal": nu.filter(werk).length, "achterstand": laat.length, "tentamen.vak": eerste?.vak || "", "tentamen.dagen": eerste ? dagen(eerste.datum) : "",
-    "herhalen": window.HERHALEN || 0, "datum": new Date().toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" }) });
+    "herhalen": window.HERHALEN || 0, "datum": new Date().toLocaleDateString(window.collegioLocale || "nl-NL", { weekday: "long", day: "numeric", month: "long" }) });
   // Vandaag
   const werkN = nu.filter(werk).length, klaarN = nu.filter(t => t.klaar && werk(t)).length;
   vul(el, `<div class="kaart lijst"><div class="kaartkop"><h2>Vandaag</h2><span class="zacht klein" id="vandaagTel">${werkN ? `${klaarN} van ${werkN}` : ""}</span><button class="knop stil klein" id="naarPlanning" style="margin-left:auto">Hele planning</button></div>
@@ -1116,7 +1134,7 @@ function vul(el, html, stil = false) {   // vervangt inhoud met een zachte overg
 function tekenVandaag() {
   naTeken.push(async () => {
     tekenDashPlanning();
-    if (PLUGINS_UIT.has("planning")) tekenPluginKaarten({ herhalen: window.HERHALEN || 0, datum: new Date().toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" }) });
+    if (PLUGINS_UIT.has("planning")) tekenPluginKaarten({ herhalen: window.HERHALEN || 0, datum: new Date().toLocaleDateString(window.collegioLocale || "nl-NL", { weekday: "long", day: "numeric", month: "long" }) });
     try {
       const nieuw = (await api("/api/recent-bronnen")).slice(0, 4), el = $("#netBinnen");
       if (el && nieuw.length) { el.hidden = false; if (el.closest(".dashgrid")?.querySelector(".hoofdkolom")) el.closest(".dashgrid").classList.remove("een"); vul(el.querySelector(".inh"), nieuw.map(b => `
@@ -1135,7 +1153,7 @@ function tekenVandaag() {
     } catch {}
   });
   const aandacht = aandachtspunten(), todo = teSamenvatten(), planning = !PLUGINS_UIT.has("planning");
-  const dag = new Date().toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" });
+  const dag = new Date().toLocaleDateString(window.collegioLocale || "nl-NL", { weekday: "long", day: "numeric", month: "long" });
   const op = STATUS.laatste_ophalen ? `Bijgewerkt om ${STATUS.laatste_ophalen}` : "Nog niet bijgewerkt";
   return `
     <div class="paginakop"><div><h1>${groet()}</h1><p>${dag.charAt(0).toUpperCase() + dag.slice(1)}</p></div>
@@ -1261,7 +1279,9 @@ function tekenPaneel() {
   return `<div class="paginakop"><div><h1>${esc(pn.titel)}</h1><p>Uit de plugin ${esc(pn.plugin_naam)} · afgeschermd: geen internet, alleen wat de plugin mag</p></div></div>
     <iframe class="paneel" sandbox="allow-scripts" referrerpolicy="no-referrer" data-plugin="${esc(pid)}" title="${esc(pn.titel)}" src="/plugin-paneel/${enc(pid)}/${enc(id)}"></iframe>`;
 }
-const PANEEL_RECHTEN = { vakken: "bestanden_lezen", samenvattingen: "bestanden_lezen", samenvatting: "bestanden_lezen", planning: "planning", afvinken: "planning", melding: "meldingen" };
+const PANEEL_RECHTEN = { vakken: "bestanden_lezen", samenvattingen: "bestanden_lezen", samenvatting: "bestanden_lezen", planning: "planning", afvinken: "planning", melding: "meldingen",
+  indeling: "indeling", zetIndeling: "indeling", plugins: "ontwikkelaar", gebeurtenissen: "ontwikkelaar", stuurGebeurtenis: "ontwikkelaar",
+  controleerManifest: "ontwikkelaar", herladen: "ontwikkelaar" };
 window.addEventListener("message", async e => {
   const frame = [...document.querySelectorAll("iframe.paneel")].find(f => f.contentWindow === e.source);
   const d = e.data || {}; if (!frame || d.collegio !== "vraag") return;
@@ -1285,6 +1305,19 @@ window.addEventListener("message", async e => {
       afvinken: async (id, klaar = true) => { await post(`/api/planning/taak/${+id}`, { klaar: !!klaar }); return true; },
       melding: async tekst => { melding(String(tekst).slice(0, 200)); return true; },
       naar: async doel => { kaartNaar(String(doel)); return true; },
+      // 1.3: eigen opslag (geen recht nodig: alleen de gegevens van de plugin zelf, op deze computer)
+      lees: async sleutel => { const o = await api(`/api/plugins/${enc(pid)}/opslag`); return sleutel == null ? o : (o[sleutel] ?? null); },
+      bewaar: async (sleutel, waarde) => { await post(`/api/plugins/${enc(pid)}/opslag`, { sleutel: String(sleutel), waarde: waarde ?? null }); return true; },
+      // 1.3: vrije indeling
+      indeling: async () => api(`/api/plugins/${enc(pid)}/indeling`),
+      zetIndeling: async ind => { const r = await post(`/api/plugins/${enc(pid)}/indeling`, { indeling: ind || {} }); await laadPluginData(); return r; },
+      // 1.3: ontwikkelgereedschap (alleen met de ontwikkelaarsmodus aan)
+      plugins: async () => { if (!PLUGDATA?.ontwikkelaar) throw new Error("Zet eerst de ontwikkelaarsmodus aan."); const d = await laadPluginData();
+        return d.lijst.map(x => ({ id: x.id, naam: x.naam, versie: x.versie, soort: x.soort, aan: x.aan, bron: x.bron, rechten: x.rechten, fouten: x.fouten || [], laadfout: x.laadfout || "" })); },
+      gebeurtenissen: async () => api("/api/ontwikkelaar/gebeurtenissen"),
+      stuurGebeurtenis: async (naam, data) => post("/api/ontwikkelaar/gebeurtenis", { naam: String(naam), data: data || {} }),
+      controleerManifest: async tekst => post("/api/ontwikkelaar/controleer", { tekst: String(tekst ?? "") }),
+      herladen: async () => { const r = await post("/api/plugins/herladen"); await laadPluginData(); themaVernieuwen(); return r; },
     }[d.methode];
     if (!doe) throw new Error(`Onbekende vraag '${d.methode}'.`);
     antwoord(await doe(...a));
@@ -1896,21 +1929,27 @@ let PALET = { items: [], aan: 0, vak: null, timer: null, versie: 0 };
 function openPalet(tekst = "", vak = null) {
   PALET.vak = vak; $("#paletIn").value = tekst;
   $("#paletIn").placeholder = vak ? `Zoek in ${vak}…` : "Zoek in colleges, slides en samenvattingen, of ga naar…";
-  const d = $("#palet"), bron = $("#zoekOpen").getBoundingClientRect();
-  if (bron.width) {   // uitklapmenu: het zoekveld ligt precies over de zoekbalk, de resultaten klappen eronder open
-    const breed = Math.min(Math.max(bron.width, 640), innerWidth - 32);
+  const d = $("#palet"), knop = $("#zoekOpen"), bron = knop.getBoundingClientRect();
+  if (bron.width) {   // het rondje groeit uit tot een zoekbalk op dezelfde plek; de resultaten komen in een kaart eronder
+    const balk = knop.closest(".topbalk").getBoundingClientRect();
+    const breed = Math.min(680, balk.width - 64);
     d.classList.add("onder");
     Object.assign(d.style, { top: bron.top + "px", left: Math.max(16, bron.right - breed) + "px", width: breed + "px" });
   } else { d.classList.remove("onder"); d.removeAttribute("style"); }
   d.showModal(); $("#paletIn").focus(); paletZoek();
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches || !bron.width) return;
-  d.animate([{ clipPath: `inset(0 0 calc(100% - ${bron.height}px) ${Math.max(0, parseFloat(d.style.width) - bron.width)}px round 22px)` },
-             { clipPath: "inset(0 0 0 0 round 22px 22px 16px 16px)" }], { duration: 260, easing: "cubic-bezier(.2,.8,.2,1)" });
-  d.querySelector(".res").animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], { duration: 220, delay: 80, fill: "backwards" });
+  if (!bron.width) return;
+  knop.classList.add("weg");
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const rest = Math.max(0, parseFloat(d.style.width) - bron.width);
+  d.querySelector(".inv").animate([{ clipPath: `inset(0 0 0 ${rest}px round 22px)` }, { clipPath: "inset(0 0 0 0 round 22px)" }],
+    { duration: 300, easing: "cubic-bezier(.2,.8,.2,1)" });
+  d.querySelector(".inv input").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, delay: 140, fill: "backwards" });
+  d.querySelector(".deel").animate([{ opacity: 0, transform: "translateY(-10px) scaleY(.96)", transformOrigin: "top" }, { opacity: 1, transform: "none", transformOrigin: "top" }],
+    { duration: 240, delay: 200, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" });
 }
 $("#zoekOpen").onclick = () => openPalet();
-$("#palet").addEventListener("close", () => { if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
-  $("#zoekOpen").animate([{ transform: "scaleX(1.04)" }, { transform: "none" }], { duration: 220, easing: "ease-out" }); });
+$("#palet").addEventListener("close", () => { $("#zoekOpen").classList.remove("weg"); if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+  $("#zoekOpen").animate([{ transform: "scale(.6)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 220, easing: "cubic-bezier(.2,.8,.2,1)" }); });
 function paletBasis(q) {
   const l = q.toLowerCase(), past = s => !l || s.toLowerCase().includes(l);
   const uit = [];

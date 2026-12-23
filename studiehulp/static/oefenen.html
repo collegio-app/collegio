@@ -327,6 +327,7 @@
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 <link rel="stylesheet" href="/thema.css" id="themaCss">
+<script src="/vertaal.js" defer></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -1320,6 +1321,13 @@ Bespreek dit met mij als een ervaren praktijkjurist: welke beslissingen waren do
 }
 
 laad().catch(e => { $("#app").innerHTML = `<div class="kaart leegblok"><b>Kon het oefenoverzicht niet laden</b>${esc(e.message)}</div>`; });
+</script>
+<script>
+/* In het Collegio-venster: een link naar "/" gaat terug naar het dashboard, zonder de pagina te verlaten */
+if (window.top !== window) document.addEventListener("click", e => {
+  const a = e.target.closest('a[href="/"]'); if (!a) return;
+  e.preventDefault(); top.location.hash = "#/vandaag";
+});
 </script>
 </body>
 </html>
