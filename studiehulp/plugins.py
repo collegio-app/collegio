@@ -31,7 +31,7 @@ import zipfile
 from pathlib import Path
 from typing import Callable
 
-COLLEGIO_API = "1.3"
+COLLEGIO_API = "1.4"
 VOORWAARDEN_VERSIE = "1"   # verhogen als de voorwaarden voor plugins veranderen: dan opnieuw akkoord vragen
 ID_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*$")
 VERSIE_RE = re.compile(r"^\d+\.\d+\.\d+$")
@@ -60,12 +60,16 @@ THEMA_KLEUREN = {"accent", "accent-donker", "accent-licht", "accent-rand", "bg",
 INSTELLING_TYPEN = {"tekst", "tekstvak", "url", "getal", "bereik", "schakelaar", "keuze", "kleur", "geheim"}
 MAAT_VARIABELEN = {"r": "px", "r-klein": "px", "tekstgrootte": "px", "paginabreedte": "px"}   # instelbaar via css_var
 KAART_NAAR = {"planning", "leren", "plugins", "instellingen", "dashboard"}
-# Indeling (1.2): blokken op het dashboard en onderdelen van het menu die een plugin mag verplaatsen of verbergen.
-DASH_BLOKKEN = {"aandacht", "beurt", "vandaag", "samenvatten", "kaarten", "nieuw", "verder"}
-DASH_VERBERGBAAR = DASH_BLOKKEN - {"aandacht"}   # meldingen over fouten blijven altijd zichtbaar
+# Indeling (1.2, uitgebreid in 1.4): wat een plugin op het dashboard, in de zijbalk en in de bovenbalk mag verplaatsen,
+# vergroten of verbergen. Meldingen over fouten, Plugins en Instellingen blijven altijd bereikbaar.
+DASH_BLOKKEN = {"kop", "aandacht", "beurt", "vandaag", "samenvatten", "kaarten", "nieuw", "verder"}
+DASH_VERBERGBAAR = DASH_BLOKKEN - {"aandacht"}
 DASH_ZONES = {"boven", "hoofd", "zij", "onder"}
-MENU_VERBERGBAAR = {"planning", "leren", "vakken"}   # Plugins en Instellingen blijven altijd bereikbaar
-MENU_VOLGORDE = {"dashboard", "planning", "leren"}
+PAGINABREEDTES = {"smal", "normaal", "breed", "vol"}
+MENU_VERBERGBAAR = {"planning", "leren", "vakken", "panelen", "merk", "toevoegen"}
+MENU_VOLGORDE = {"dashboard", "planning", "leren", "vakken", "panelen", "plugins", "instellingen"}
+MENU_PANELEN = {"pictogrammen", "lijst"}
+MENU_VAKKEN = {"lijst", "compact"}
 MARKERING_KLEUREN = {"geel", "groen", "blauw", "roze"}
 # Pakketten die met Collegio worden meegeleverd. De kern heeft geen studierichting; een pakket voegt die toe.
 PAKKETTEN_MAP = Path(__file__).parent / "pakketten"
@@ -628,38 +632,72 @@ def _controleer_indeling(ind, dash_panelen: set, schakelaars: set) -> list[str]:
         return []
     if ind == {"vrij": True}:
         return []   # de student deelt zelf in, via het paneel van de plugin (recht 'indeling')
-    if not isinstance(ind, dict) or set(ind) - {"dashboard", "menu", "als"}:
-        return ["indeling mag alleen 'dashboard', 'menu' en 'als' bevatten, of {\"vrij\": true} zijn."]
+    if not isinstance(ind, dict) or set(ind) - {"dashboard", "menu", "zijbalk", "bovenbalk", "als"}:
+        return ["indeling mag alleen 'dashboard', 'menu', 'zijbalk', 'bovenbalk' en 'als' bevatten, of {\"vrij\": true} zijn."]
     f = []
     if ind.get("als") is not None and ind["als"] not in schakelaars:
         f.append("indeling.als moet de sleutel van een schakelaar-instelling zijn.")
     namen = DASH_BLOKKEN | {x if "/" in x else f"paneel:{x}" for x in dash_panelen}
+    namen_vrij = lambda xs: all(isinstance(x, str) and (x in namen or re.fullmatch(r"paneel:[\w.-]+/[\w-]+", x)) for x in xs)  # noqa: E731
+    getal = lambda v, lo, hi: isinstance(v, (int, float)) and not isinstance(v, bool) and lo <= v <= hi  # noqa: E731
     d = ind.get("dashboard")
     if d is not None:
-        if not isinstance(d, dict) or set(d) - {"verberg", "volgorde", "zone", "kolommen"}:
-            f.append("indeling.dashboard mag alleen 'verberg', 'volgorde', 'zone' en 'kolommen' bevatten.")
+        sleutels = {"verberg", "volgorde", "zone", "kolommen", "raster", "breedte", "hoogte", "afstand", "paginabreedte"}
+        if not isinstance(d, dict) or set(d) - sleutels:
+            f.append(f"indeling.dashboard mag alleen {', '.join(sorted(sleutels))} bevatten.")
         else:
             v = d.get("verberg", [])
-            if not isinstance(v, list) or set(v) - DASH_VERBERGBAAR:
-                f.append(f"indeling.dashboard.verberg: kies uit {', '.join(sorted(DASH_VERBERGBAAR))}. Het blok 'aandacht' blijft altijd zichtbaar.")
+            if not isinstance(v, list) or not namen_vrij(v) or "aandacht" in v:
+                f.append(f"indeling.dashboard.verberg: kies uit {', '.join(sorted(DASH_VERBERGBAAR))} of je eigen panelen. Het blok 'aandacht' blijft altijd zichtbaar.")
             vo = d.get("volgorde", [])
-            if not isinstance(vo, list) or set(vo) - namen or len(set(vo)) != len(vo):
+            if not isinstance(vo, list) or not namen_vrij(vo) or len(set(vo)) != len(vo):
                 f.append(f"indeling.dashboard.volgorde: noem elk blok hooguit één keer, uit {', '.join(sorted(namen))}.")
             z = d.get("zone", {})
-            if not isinstance(z, dict) or set(z) - namen or set(map(str, z.values())) - DASH_ZONES:
+            if not isinstance(z, dict) or not namen_vrij(z) or set(map(str, z.values())) - DASH_ZONES:
                 f.append(f"indeling.dashboard.zone: koppel blokken aan {', '.join(sorted(DASH_ZONES))}.")
             if d.get("kolommen") not in (None, 1, 2):
                 f.append("indeling.dashboard.kolommen moet 1 of 2 zijn.")
+            if d.get("raster") not in (None, True, False):
+                f.append("indeling.dashboard.raster moet true of false zijn.")
+            br = d.get("breedte", {})
+            if not isinstance(br, dict) or not namen_vrij(br) or not all(isinstance(x, int) and getal(x, 1, 12) for x in br.values()):
+                f.append("indeling.dashboard.breedte: geef per blok een breedte van 1 tot 12 kolommen.")
+            h = d.get("hoogte", {})
+            if not isinstance(h, dict) or not namen_vrij(h) or not all(getal(x, 80, 900) for x in h.values()):
+                f.append("indeling.dashboard.hoogte: geef per paneel een hoogte van 80 tot 900 pixels.")
+            if d.get("afstand") is not None and not getal(d["afstand"], 4, 48):
+                f.append("indeling.dashboard.afstand moet tussen 4 en 48 pixels liggen.")
+            if d.get("paginabreedte") not in (None, *PAGINABREEDTES):
+                f.append(f"indeling.dashboard.paginabreedte: kies uit {', '.join(sorted(PAGINABREEDTES))}.")
     mn = ind.get("menu")
     if mn is not None:
-        if not isinstance(mn, dict) or set(mn) - {"verberg", "volgorde"}:
-            f.append("indeling.menu mag alleen 'verberg' en 'volgorde' bevatten.")
+        if not isinstance(mn, dict) or set(mn) - {"verberg", "volgorde", "panelen", "vakken"}:
+            f.append("indeling.menu mag alleen 'verberg', 'volgorde', 'panelen' en 'vakken' bevatten.")
         else:
             if not isinstance(mn.get("verberg", []), list) or set(mn.get("verberg", [])) - MENU_VERBERGBAAR:
                 f.append(f"indeling.menu.verberg: kies uit {', '.join(sorted(MENU_VERBERGBAAR))}. Plugins en Instellingen blijven altijd zichtbaar.")
             vo = mn.get("volgorde", [])
             if not isinstance(vo, list) or set(vo) - MENU_VOLGORDE or len(set(vo)) != len(vo):
                 f.append(f"indeling.menu.volgorde: kies uit {', '.join(sorted(MENU_VOLGORDE))}, elk hooguit één keer.")
+            if mn.get("panelen") not in (None, *MENU_PANELEN):
+                f.append("indeling.menu.panelen moet 'pictogrammen' of 'lijst' zijn.")
+            if mn.get("vakken") not in (None, *MENU_VAKKEN):
+                f.append("indeling.menu.vakken moet 'lijst' of 'compact' zijn.")
+    zb = ind.get("zijbalk")
+    if zb is not None:
+        if not isinstance(zb, dict) or set(zb) - {"kant", "breedte", "ingeklapt"}:
+            f.append("indeling.zijbalk mag alleen 'kant', 'breedte' en 'ingeklapt' bevatten.")
+        else:
+            if zb.get("kant") not in (None, "links", "rechts"):
+                f.append("indeling.zijbalk.kant moet 'links' of 'rechts' zijn.")
+            if zb.get("breedte") is not None and not getal(zb["breedte"], 180, 360):
+                f.append("indeling.zijbalk.breedte moet tussen 180 en 360 pixels liggen.")
+            if zb.get("ingeklapt") not in (None, True, False):
+                f.append("indeling.zijbalk.ingeklapt moet true of false zijn.")
+    bb = ind.get("bovenbalk")
+    if bb is not None:
+        if not isinstance(bb, dict) or set(bb) - {"zoeken"} or bb.get("zoeken") not in (None, "links", "midden", "rechts"):
+            f.append("indeling.bovenbalk mag alleen 'zoeken' bevatten: 'links', 'midden' of 'rechts'.")
     return f
 
 
@@ -795,7 +833,7 @@ def zet_vrije_indeling(con: sqlite3.Connection, basis: Path, pid: str, ind: dict
     man = _manifest(basis, pid)
     if man.get("indeling") != {"vrij": True} or "indeling" not in (man.get("rechten") or []):
         raise PluginFout("Deze plugin mag de indeling niet aanpassen.")
-    ind = {k: v for k, v in (ind or {}).items() if k in ("dashboard", "menu")}
+    ind = {k: v for k, v in (ind or {}).items() if k in ("dashboard", "menu", "zijbalk", "bovenbalk")}
     fouten = _controleer_indeling(ind, set(dash_panelen_actief(con, basis, ontwikkelaar)), set())
     if fouten:
         raise PluginFout(" ".join(fouten))
@@ -940,9 +978,12 @@ def heeft_rechtenmateriaal(con: sqlite3.Connection) -> bool:
 
 
 def indeling(con: sqlite3.Connection, basis: Path, ontwikkelaar: bool = False) -> dict:
-    """Samengevoegde indeling van alle actieve plugins. Verbergen telt op; volgorde, zones en kolommen:
-    de laatst geladen plugin wint. Zet je de plugin uit, dan is alles weer zoals het was."""
-    uit = {"dashboard": {"verberg": [], "volgorde": [], "zone": {}, "kolommen": None}, "menu": {"verberg": [], "volgorde": []},
+    """Samengevoegde indeling van alle actieve plugins. Verbergen telt op; voor de rest wint de laatst geladen plugin.
+    Zet je de plugin uit, dan is alles weer zoals het was."""
+    uit = {"dashboard": {"verberg": [], "volgorde": [], "zone": {}, "kolommen": None, "raster": False, "breedte": {},
+                         "hoogte": {}, "afstand": None, "paginabreedte": None},
+           "menu": {"verberg": [], "volgorde": [], "panelen": "pictogrammen", "vakken": "lijst"},
+           "zijbalk": {"kant": "links", "breedte": None, "ingeklapt": None}, "bovenbalk": {"zoeken": "rechts"},
            "panelen": [], "door": []}
     for man, _, info in actieve_manifesten(con, basis, ontwikkelaar):
         dash_panelen = [pn for pn in man.get("panelen", []) or [] if pn.get("plek") == "dashboard"]
@@ -959,15 +1000,29 @@ def indeling(con: sqlite3.Connection, basis: Path, ontwikkelaar: bool = False) -
         uit["door"].append(man["naam"])
         eigen = lambda n: f"paneel:{man['id']}/{n[7:]}" if n.startswith("paneel:") and "/" not in n else n   # noqa: E731
         d, mn = ind.get("dashboard") or {}, ind.get("menu") or {}
-        uit["dashboard"]["verberg"] = sorted(set(uit["dashboard"]["verberg"]) | set(d.get("verberg", [])))
+        D = uit["dashboard"]
+        D["verberg"] = sorted(set(D["verberg"]) | {eigen(n) for n in d.get("verberg", [])})
         if d.get("volgorde"):
-            uit["dashboard"]["volgorde"] = [eigen(n) for n in d["volgorde"]]
-        uit["dashboard"]["zone"].update({eigen(k): v for k, v in (d.get("zone") or {}).items()})
-        if d.get("kolommen"):
-            uit["dashboard"]["kolommen"] = d["kolommen"]
+            D["volgorde"] = [eigen(n) for n in d["volgorde"]]
+        D["zone"].update({eigen(k): v for k, v in (d.get("zone") or {}).items()})
+        D["breedte"].update({eigen(k): v for k, v in (d.get("breedte") or {}).items()})
+        D["hoogte"].update({eigen(k): v for k, v in (d.get("hoogte") or {}).items()})
+        for k in ("kolommen", "afstand", "paginabreedte"):
+            if d.get(k) is not None:
+                D[k] = d[k]
+        if "raster" in d:
+            D["raster"] = bool(d["raster"])
         uit["menu"]["verberg"] = sorted(set(uit["menu"]["verberg"]) | set(mn.get("verberg", [])))
         if mn.get("volgorde"):
             uit["menu"]["volgorde"] = list(mn["volgorde"])
+        for k in ("panelen", "vakken"):
+            if mn.get(k):
+                uit["menu"][k] = mn[k]
+        for k, v in (ind.get("zijbalk") or {}).items():
+            if v is not None:
+                uit["zijbalk"][k] = v
+        if (ind.get("bovenbalk") or {}).get("zoeken"):
+            uit["bovenbalk"]["zoeken"] = ind["bovenbalk"]["zoeken"]
     return uit
 
 

@@ -443,7 +443,9 @@ def _maak_app():
             return {"eigen": info.get("indeling_vrij") or {}, "samen": plg.indeling(c, cfg.basis, dev),
                     "blokken": sorted(plg.DASH_BLOKKEN), "verbergbaar": sorted(plg.DASH_VERBERGBAAR),
                     "zones": ["boven", "hoofd", "zij", "onder"], "panelen": namen,
-                    "menu_verbergbaar": sorted(plg.MENU_VERBERGBAAR), "menu_volgorde": ["dashboard", "planning", "leren"]}
+                    "menu_verbergbaar": sorted(plg.MENU_VERBERGBAAR),
+                    "menu_volgorde": ["dashboard", "planning", "leren", "vakken", "panelen", "plugins", "instellingen"],
+                    "paginabreedtes": ["smal", "normaal", "breed", "vol"]}
         finally:
             c.close()
 
