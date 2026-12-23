@@ -72,6 +72,8 @@ def plugins_uit(c) -> set[str]:
 
 def _maak_app():
     import markdown as md
+
+    from .veilig import schoon_html
     from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
     from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 
@@ -157,6 +159,11 @@ def _maak_app():
     taken: dict[str, str] = {}  # naam -> status, voor achtergrondtaken (inloggen, ophalen, download)
 
     toegestaan = {f"127.0.0.1:{POORT}", f"localhost:{POORT}"}
+    # Collegio laadt nooit iets van buiten: ook CSS uit een thema of een paneel dat zichzelf wegstuurt, kan niets lekken.
+    # frame-src 'self' houdt panelen binnen Collegio; afbeeldingen van de winkel lopen via /api/winkel/icoon.
+    PAGINA_CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+                  "img-src 'self' data:; font-src 'self' data:; media-src 'self'; connect-src 'self'; frame-src 'self'; "
+                  "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'")
 
     @app.middleware("http")
     async def alleen_lokaal(request: Request, call_next):
@@ -166,7 +173,17 @@ def _maak_app():
         origin = request.headers.get("origin")
         if request.method != "GET" and origin and origin.split("://", 1)[-1] not in toegestaan:
             return Response("Niet toegestaan", status_code=403)
-        return await call_next(request)
+        antwoord = await call_next(request)
+        pad = request.url.path
+        if pad.startswith("/plugin-bestand/"):
+            # bestanden van plugins: nooit als eigen pagina met de rechten van Collegio
+            antwoord.headers["Content-Security-Policy"] = "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:"
+            antwoord.headers["X-Content-Type-Options"] = "nosniff"
+        elif not pad.startswith("/plugin-paneel/") and "text/html" in antwoord.headers.get("content-type", ""):
+            antwoord.headers.setdefault("Content-Security-Policy", PAGINA_CSP)
+            antwoord.headers["X-Content-Type-Options"] = "nosniff"
+            antwoord.headers["Referrer-Policy"] = "no-referrer"
+        return antwoord
 
     def con() -> sqlite3.Connection:
         return db.verbind(cfg.db_pad)
@@ -272,7 +289,7 @@ def _maak_app():
         # Aanvullingen van Claude en tentamentips krijgen een eigen opmaak
         h = re.sub(r"<blockquote>(\s*<p><strong>Aanvulling)", r'<blockquote class="aanvulling">\1', h)
         h = re.sub(r"<blockquote>(\s*<p><strong>Tentamentip)", r'<blockquote class="tip">\1', h)
-        return link_verwijzingen(h)
+        return link_verwijzingen(schoon_html(h))   # eerst opschonen: losse HTML uit een samenvatting mag geen script zijn
 
     # ------------------------------------------------------------ algemeen
     @app.get("/", response_class=HTMLResponse)
@@ -400,6 +417,8 @@ def _maak_app():
         c = con()
         try:
             return functie(c, *args)
+        except plg.VervangVraag as e:
+            raise HTTPException(409, str(e))
         except plg.PluginFout as e:
             raise HTTPException(400, str(e))
         finally:
@@ -497,11 +516,11 @@ def _maak_app():
         return {"versie": m.get("versie")}
 
     @app.post("/api/plugins/installeren")
-    async def plugin_installeren(bestand: UploadFile = File(...)):
+    async def plugin_installeren(bestand: UploadFile = File(...), vervang: bool = False):
         _eis_voorwaarden()
         data = await bestand.read()
         m = _plugin_actie(lambda c: plg.installeer_pakket(c, cfg.basis, data, bron="bestand",
-                                                          mag_code=is_ontwikkelaar(c) is not None))
+                                                          mag_code=is_ontwikkelaar(c) is not None, vervang=vervang))
         return {"id": m["id"], "naam": m["naam"], "code": bool(m.get("code"))}
 
     @app.get("/api/winkel")
@@ -518,9 +537,41 @@ def _maak_app():
             c.close()
         for naam in uit:
             SCHIL.melding(f"De plugin {naam} is uitgezet, omdat er een probleem mee is gemeld. Kijk onder Plugins.")
+        w = {**w, "plugins": [dict(p) for p in w["plugins"]]}   # de bewaarde winkelindex zelf niet aanpassen
         for p in w["plugins"]:
             p["geinstalleerd"] = s.get(p["id"], {}).get("versie")
+            if p.get("icoon"):
+                p["icoon"] = f"/api/winkel/icoon/{p['id']}"   # via Collegio: de pagina zelf haalt niets van buiten
         return w
+
+    _ICONEN: dict[str, tuple[bytes, str]] = {}
+
+    @app.get("/api/winkel/icoon/{pid}")
+    def winkel_icoon(pid: str):
+        """Het icoon van een plugin in de winkel. Alleen van de winkel zelf, alleen echte afbeeldingen, klein."""
+        import requests
+        from urllib.parse import urlparse
+        if pid not in _ICONEN:
+            try:
+                w = plg.winkel(cfg)
+            except plg.PluginFout:
+                raise HTTPException(404, "Niet gevonden")
+            p = next((x for x in w["plugins"] if x["id"] == pid), None)
+            url = str((p or {}).get("icoon") or "")
+            if not url or urlparse(url).netloc != urlparse(plg.winkel_url(cfg)).netloc or urlparse(url).scheme != "https":
+                raise HTTPException(404, "Niet gevonden")
+            try:
+                r = requests.get(url, timeout=10, stream=True)
+                data = r.raw.read(300_000, decode_content=True)
+            except Exception:
+                raise HTTPException(404, "Niet gevonden") from None
+            soort = {b"\x89PNG": "image/png", b"\xff\xd8\xff": "image/jpeg", b"RIFF": "image/webp", b"GIF8": "image/gif"}
+            mime = next((m for k, m in soort.items() if data.startswith(k)), None)
+            if not r.ok or not mime or len(data) >= 300_000:
+                raise HTTPException(404, "Niet gevonden")
+            _ICONEN[pid] = (data, mime)
+        data, mime = _ICONEN[pid]
+        return Response(data, media_type=mime, headers={"Cache-Control": "max-age=86400", "X-Content-Type-Options": "nosniff"})
 
     @app.post("/api/winkel/installeren")
     def winkel_installeren(data: dict):
@@ -581,7 +632,7 @@ def _maak_app():
         if not gevonden or not map_:
             raise HTTPException(404, "Dit paneel bestaat niet of de plugin staat uit.")
         doel = (map_ / gevonden["bestand"]).resolve()
-        if not str(doel).startswith(str(map_.resolve())) or not doel.is_file():
+        if not plg.binnen(map_, doel) or not doel.is_file():
             raise HTTPException(404, "Niet gevonden")
         eigen = f"{ADRES}/plugin-bestand/{pid}/"
         csp = ("default-src 'none'; "

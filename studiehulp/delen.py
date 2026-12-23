@@ -12,6 +12,8 @@ from datetime import date
 
 import markdown as md
 
+from .veilig import schoon_html
+
 from . import db
 from .materiaal import HAAK_RE
 
@@ -87,7 +89,7 @@ def _render(tekst: str) -> str:
     h = md.markdown(tekst, extensions=["tables", "sane_lists", "fenced_code"])
     h = re.sub(r"<blockquote>(\s*<p><strong>Aanvulling)", r'<blockquote class="aanvulling">\1', h)
     h = re.sub(r"<blockquote>(\s*<p><strong>Tentamentip)", r'<blockquote class="tip">\1', h)
-    return h
+    return schoon_html(h)   # wat je deelt, opent bij een ander: geen scripts erin
 
 
 def _titel(niveau: str, sleutel: str) -> str:

@@ -45,6 +45,7 @@ RECHTEN = {
     "meldingen": "laat Windows-meldingen zien",
     "claude": "geeft Claude extra gereedschap",
     "indeling": "past de indeling van het dashboard en het menu aan",
+    "schrijfwensen": "geeft Claude schrijfwensen voor je samenvattingen (je leest ze bij de instellingen van de plugin)",
     "ontwikkelaar": "geeft ontwikkelgereedschap (werkt alleen als de ontwikkelaarsmodus aan staat)",
 }
 GEBEURTENISSEN = {
@@ -332,8 +333,13 @@ def controleer(map_: Path) -> tuple[dict, list[str], list[str]]:
     for i, s in enumerate(m.get("sjablonen", []) or []):
         if not isinstance(s, dict) or not str(s.get("naam", "")).strip() or not str(s.get("tekst", "")).strip():
             fouten.append(f"sjablonen[{i}] heeft een 'naam' en een 'tekst' nodig.")
-        elif len(s["tekst"]) > 8000:
-            fouten.append(f"sjablonen[{i}] is te lang (max. 8000 tekens).")
+        elif len(s["tekst"]) > SJABLOON_MAX:
+            fouten.append(f"sjablonen[{i}] is te lang (max. {SJABLOON_MAX} tekens).")
+    if len(m.get("sjablonen", []) or []) > 20:
+        fouten.append("Een plugin heeft hooguit 20 sjablonen.")
+    if m.get("sjablonen") and "schrijfwensen" not in rechten:
+        waarsch.append("Deze plugin geeft Claude schrijfwensen (sjablonen). Zet het recht 'schrijfwensen' in je manifest; "
+                       "Collegio toont het anders zelf, zodat de student weet wat er gebeurt.")
     for i, r in enumerate(m.get("meldingen", []) or []):
         if not isinstance(r, dict) or r.get("bij") not in GEBEURTENISSEN or not str(r.get("tekst", "")).strip():
             fouten.append(f"meldingen[{i}] heeft 'bij' (een van {', '.join(GEBEURTENISSEN)}) en 'tekst' nodig.")
@@ -458,8 +464,15 @@ def pak_in(map_: Path) -> bytes:
     return buf.getvalue()
 
 
+class VervangVraag(PluginFout):
+    """Een plugin uit een bestand zou een plugin uit de winkel vervangen: eerst de student vragen."""
+
+
+EIGEN_NAAMRUIMTE = "collegio-app."
+
+
 def installeer_pakket(con: sqlite3.Connection, basis: Path, data: bytes, bron: str = "bestand",
-                      geverifieerd: bool = False, mag_code: bool = False) -> dict:
+                      geverifieerd: bool = False, mag_code: bool = False, vervang: bool = False) -> dict:
     """Installeert een zip. Code-plugins alleen als geverifieerd of in de ontwikkelaarsmodus (mag_code)."""
     if len(data) > MAX_PAKKET:
         raise PluginFout("Het pakket is te groot (max. 20 MB).")
@@ -482,7 +495,7 @@ def installeer_pakket(con: sqlite3.Connection, basis: Path, data: bytes, bron: s
                     continue
                 rel = info.filename[len(voorvoegsel):]
                 doel = (tijdelijk / rel).resolve()
-                if not str(doel).startswith(str(tijdelijk.resolve())) or rel.startswith(("/", "\\")) or ".." in Path(rel).parts:
+                if not binnen(tijdelijk, doel) or rel.startswith(("/", "\\")) or ".." in Path(rel).parts:
                     raise PluginFout(f"Ongeldig pad in het pakket: {info.filename}")
                 doel.parent.mkdir(parents=True, exist_ok=True)
                 doel.write_bytes(z.read(info))
@@ -493,6 +506,15 @@ def installeer_pakket(con: sqlite3.Connection, basis: Path, data: bytes, bron: s
         shutil.rmtree(tijdelijk, ignore_errors=True)
         raise
     man, fouten, _ = controleer(tijdelijk)
+    if not fouten and bron == "bestand" and str(man.get("id", "")).startswith(EIGEN_NAAMRUIMTE) and not mag_code:
+        fouten.append(f"Plugins met een id die begint met '{EIGEN_NAAMRUIMTE}' komen alleen uit de winkel of uit Collegio zelf. "
+                      "Een pakket uit een bestand mag die naam niet gebruiken.")
+    if not fouten and bron == "bestand" and not vervang:
+        vorige_bron = staat(con).get(man.get("id"), {}).get("bron")
+        if vorige_bron in ("winkel", "meegeleverd"):
+            shutil.rmtree(tijdelijk, ignore_errors=True)
+            raise VervangVraag(f"Je hebt {man.get('naam', man.get('id'))} al uit de winkel. Dit bestand zou die versie vervangen "
+                               "door een versie die niemand heeft nagekeken.")
     if not fouten and man.get("code") and not (geverifieerd or mag_code):
         fouten.append("Dit is een plugin met code. Die kun je alleen installeren als hij Geverifieerd is in de winkel, "
                       "of in de ontwikkelaarsmodus.")
@@ -717,7 +739,8 @@ def lijst(con: sqlite3.Connection, basis: Path, ontwikkelaar: bool = False) -> l
         uit.append({
             "id": pid, "map": str(p), "waar": waar, "naam": man.get("naam", p.name), "versie": man.get("versie", "?"),
             "soort": man.get("soort", "?"), "beschrijving": man.get("beschrijving", ""), "maker": man.get("maker", {}),
-            "rechten": [{"recht": r, "uitleg": RECHTEN.get(r, r)} for r in man.get("rechten", []) or []],
+            "rechten": [{"recht": r, "uitleg": RECHTEN.get(r, r)} for r in _zichtbare_rechten(man)],
+            "bron": info.get("bron", "ontwikkel" if waar == "ontwikkel" else "bestand"),
             "privacy": man.get("privacy", {}), "code": code, "aan": info.get("aan", waar == "ontwikkel"),
             "geverifieerd": bool(info.get("geverifieerd")), "instellingen": man.get("instellingen", []) or [],
             "geblokkeerd": bool(info.get("geblokkeerd")),
@@ -728,6 +751,8 @@ def lijst(con: sqlite3.Connection, basis: Path, ontwikkelaar: bool = False) -> l
             "fouten": fouten, "waarschuwingen": waarsch, "vorige": (m["vorige"] / pid).exists(),
             "icoon": f"/plugin-bestand/{pid}/{man['icoon']}" if man.get("icoon") else None,
             "sjablonen": [x.get("naam") for x in man.get("sjablonen", []) or []],
+            "sjabloon_teksten": [{"naam": _schoon_sjabloon(x.get("naam", "")), "tekst": _schoon_sjabloon(x.get("tekst", "")),
+                                  "als": x.get("als")} for x in (man.get("sjablonen", []) or [])[:20] if isinstance(x, dict)],
             "talen": bool(man.get("talen")), "vrije_indeling": man.get("indeling") == {"vrij": True},
             "laadfout": LAADFOUTEN.get(pid),
         })
@@ -787,14 +812,29 @@ def _alleen_thema_css(actief: list) -> str:
     return "/* geen thema-plugin actief */\n"
 
 
+SJABLOON_MAX = 8000          # per sjabloon
+SJABLOON_TOTAAL = 12000      # alle sjablonen van één plugin samen, zoals Claude ze krijgt
+_ONZICHTBAAR = re.compile(r"[\u0000-\u0008\u000b-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]")
+
+
+def _schoon_sjabloon(t: str) -> str:
+    """Geen verborgen tekens (zoals tekst die van richting wisselt of onzichtbaar is): wat Claude leest, ziet de student ook."""
+    return _ONZICHTBAAR.sub("", str(t)).strip()
+
+
 def sjablonen(con: sqlite3.Connection, basis: Path, ontwikkelaar: bool = False) -> list[dict]:
     uit = []
     for man, _, info in actieve_manifesten(con, basis, ontwikkelaar):
         w = waarden(man, info)
-        for s in man.get("sjablonen", []) or []:
+        over = SJABLOON_TOTAAL
+        for s in (man.get("sjablonen", []) or [])[:20]:
             if s.get("als") and not w.get(s["als"]):
                 continue
-            uit.append({"plugin": man["naam"], "naam": s["naam"], "tekst": _invullen(s["tekst"], w), "wanneer": s.get("wanneer", "")})
+            tekst = _schoon_sjabloon(_invullen(s["tekst"], w))[:max(0, over)]
+            over -= len(tekst)
+            if tekst:
+                uit.append({"plugin": man["naam"], "naam": _schoon_sjabloon(s["naam"])[:80], "tekst": tekst,
+                            "wanneer": _schoon_sjabloon(s.get("wanneer", ""))[:200]})
     return uit
 
 
@@ -1027,13 +1067,30 @@ def indeling(con: sqlite3.Connection, basis: Path, ontwikkelaar: bool = False) -
     return uit
 
 
+def _zichtbare_rechten(man: dict) -> list[str]:
+    """De rechten uit het manifest, plus wat de plugin feitelijk doet maar niet noemde (zoals schrijfwensen aan Claude)."""
+    r = [x for x in man.get("rechten", []) or [] if isinstance(x, str)]
+    if man.get("sjablonen") and "schrijfwensen" not in r:
+        r.append("schrijfwensen")
+    return r
+
+
+def binnen(map_: Path, doel: Path) -> bool:
+    """Ligt doel echt in map_? Ook een map met een langere naam (x-iets naast x) telt niet als binnen."""
+    try:
+        doel.resolve().relative_to(map_.resolve())
+        return True
+    except ValueError:
+        return False
+
+
 def plugin_bestand(basis: Path, pid: str, rel: str) -> Path | None:
     """Een bestand uit een pluginmap (icoon, afbeelding, lettertype), veilig binnen die map."""
     p = _map_van(basis, pid)
     if not p or Path(rel).suffix.lower() not in {".png", ".jpg", ".jpeg", ".svg", ".webp", ".woff2", ".css", ".js"}:
         return None
     doel = (p / rel).resolve()
-    return doel if str(doel).startswith(str(p.resolve())) and doel.is_file() else None
+    return doel if binnen(p, doel) and doel.is_file() else None
 
 
 # ------------------------------------------------------------------ gebeurtenissen en code
