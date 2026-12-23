@@ -157,6 +157,29 @@ def test_alles():
     print(materiaal.voortgang(con, "Verbintenissenrecht"))
     print(materiaal.voeg_jargon_toe(con, "Verbintenissenrecht", ["Sjouwerman", "Kelderluik"]))
 
+    # Begeleid oefenen: leerlijn bepaalt de volgorde, binnen een onderwerp van basis naar tentamenniveau, lege uitleg valt weg
+    from studiehulp import oefenen
+    print(materiaal.sla_vragen_op(con, "Verbintenissenrecht", [
+        {"vraag": "Pas 6:162 toe op de casus", "antwoord": "…", "soort": "open", "week": 2, "onderwerp": "Schade", "niveau": 3,
+         "stappen": [{"vraag": "Is er een onrechtmatige daad?", "antwoord": "Ja", "uitleg": ""}, {"vraag": "", "antwoord": ""}]},
+        {"vraag": "Wat is schade?", "antwoord": "B. Nadeel", "soort": "mc", "opties": ["A. Winst", "B. Nadeel"], "week": 2,
+         "onderwerp": "Schade", "niveau": 1, "uitleg_per_optie": ["", ""], "voorbeeld": "Een kapotte fiets."},
+    ]))
+    print(materiaal.sla_leerlijn_op(con, "Verbintenissenrecht", [
+        {"onderwerp": "Schade", "volgorde": 1, "inleiding": "Eerst de schade.", "leerdoel": "Schade herkennen."},
+        {"onderwerp": "Onrechtmatige daad", "volgorde": 2, "week": 3}]))
+    b = oefenen.begeleid(con, {"vakken": ["Verbintenissenrecht"], "weken": [], "onderwerp": ""})
+    namen = [o["onderwerp"] for o in b["onderwerpen"]]
+    assert namen[:2] == ["Schade", "Onrechtmatige daad"], namen
+    sch = b["onderwerpen"][0]
+    assert sch["inleiding"] == "Eerst de schade." and [v["vraag"] for v in sch["vragen"]] == ["Wat is schade?", "Pas 6:162 toe op de casus"]
+    eerste, tweede = sch["vragen"]
+    assert eerste["begeleiding"]["uitleg_per_optie"] == [] and eerste["begeleiding"]["voorbeeld"] == "Een kapotte fiets."
+    assert len(tweede["begeleiding"]["stappen"]) == 1 and tweede["begeleiding"]["niveau"] == 3
+    gewoon = [v for o in b["onderwerpen"] for v in o["vragen"] if v["vraag"].startswith("Noem")][0]
+    assert gewoon["begeleiding"] is None
+    print("Begeleid oefenen: ok")
+
     # Dubbel bestand wordt herkend
     (cfg.inbox / "Verbintenissenrecht").mkdir(exist_ok=True)
     import shutil
@@ -205,7 +228,7 @@ def test_alles():
         tools = await mcp_server.mcp.list_tools()
         namen = sorted(t.name for t in tools)
         print("MCP-tools:", namen)
-        assert len(namen) == 20 and "uitspraak" not in namen   # neutrale kern: geen rechtenonderdelen
+        assert len(namen) == 21 and "uitspraak" not in namen   # neutrale kern: geen rechtenonderdelen
         res = await mcp_server.mcp.call_tool("zoek", {"vak": "Verbintenissenrecht", "zoekterm": "relativiteit"})
         print(str(res)[:400])
         prompts = await mcp_server.mcp.list_prompts()
@@ -217,7 +240,7 @@ def test_alles():
             assert "pakket Rechten" in str(e), e
         from studiehulp import plugins as P
         P.installeer_meegeleverd(con, cfg.basis, P.RECHTEN_PAKKET)
-        assert len(await mcp_server.mcp.list_tools()) == 24
+        assert len(await mcp_server.mcp.list_tools()) == 25
         assert {p.name for p in await mcp_server.mcp.list_prompts()} >= {"jurisprudentie", "praktijkzaak_maken"}
         assert P.markering_namen(con, cfg.basis)["blauw"] == "Wetsartikel / arrest"
         P.verwijder(con, cfg.basis, P.RECHTEN_PAKKET)
