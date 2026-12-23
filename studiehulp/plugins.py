@@ -1260,6 +1260,19 @@ def winkel_repo(cfg) -> str:
     return f"https://github.com/{m.group(1)}/{m.group(2)}" if m else ""
 
 
+def bewaar_ingetrokken(con: sqlite3.Connection, namen: list) -> None:
+    """Bewaart de ingetrokken ontwikkelaars (GitHub-namen) uit de ondertekende index, ook voor de koppeling met Claude."""
+    con.execute("INSERT OR REPLACE INTO meta (sleutel, waarde) VALUES ('ingetrokken_sleutels', ?)",
+                (json.dumps([x for x in namen if isinstance(x, str)]),))
+    con.commit()
+
+
+def ingetrokken_sleutels(con: sqlite3.Connection) -> set[str]:
+    """De laatst bekende ingetrokken ontwikkelaars. Blijft gelden zonder internet en na een herstart."""
+    r = con.execute("SELECT waarde FROM meta WHERE sleutel = 'ingetrokken_sleutels'").fetchone()
+    return set(json.loads(r[0])) if r else set()
+
+
 def winkel(cfg, vers: bool = False) -> dict:
     """De winkelindex. Alleen als de handtekening van de beheerder klopt, telt 'geverifieerd'."""
     from . import ontwikkelaar
@@ -1293,6 +1306,13 @@ def winkel(cfg, vers: bool = False) -> dict:
             "geblokkeerd": [str(x) for x in index.get("geblokkeerd", [])] if ondertekend else [],
             "bijgewerkt": index.get("bijgewerkt")}
     _WINKEL_CACHE.update(url=url, tijd=time.time(), data=data)
+    if ondertekend:   # een index zonder geldige handtekening mag de bekende lijst nooit wissen
+        from . import db
+        c = db.verbind(cfg.db_pad)
+        try:
+            bewaar_ingetrokken(c, data["ingetrokken"])
+        finally:
+            c.close()
     return data
 
 

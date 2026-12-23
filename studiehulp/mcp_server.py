@@ -114,10 +114,31 @@ def rechten_aan() -> bool:
         return False
 
 
+# Gereedschap voor het maken van plugins. Alleen met een geldige ontwikkelaarssleutel; dat wordt bij elke
+# aanroep opnieuw gecontroleerd, zodat uitzetten of verlopen meteen werkt en niet pas na een herstart.
+ONTWIKKEL_TOOLS = {"plugin_handleiding", "plugin_lijst", "nieuwe_plugin", "plugin_lees", "plugin_schrijf", "plugin_controleer"}
+GEEN_ONTWIKKELAAR_TEKST = ("Plugins maken of wijzigen kan alleen met ontwikkelaarstoegang, en die staat niet aan. De student kan "
+                           "toegang aanvragen via Collegio › Instellingen › Ontwikkelaar. Probeer dit niet op een andere manier te doen.")
+
+
+def ontwikkelaar_aan() -> bool:
+    """Of er nu een geldige ontwikkelaarssleutel is. Bij twijfel (database niet leesbaar) nee."""
+    try:
+        con = db.verbind(laad_config().db_pad)
+        try:
+            return _ontwikkelaar(con)
+        finally:
+            con.close()
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def weigering(tool: str, arguments: dict | None = None) -> str | None:
     stand = koppeling_stand()
     if stand == "uit":
         return UIT_TEKST
+    if tool in ONTWIKKEL_TOOLS and not ontwikkelaar_aan():
+        return GEEN_ONTWIKKELAAR_TEKST
     if stand == "lezen" and tool in SCHRIJF_TOOLS:
         return LEZEN_TEKST
     juridisch = tool in RECHTEN_TOOLS or (tool in ("oefenstuk_instructies", "sla_oefenstuk_op")
@@ -134,7 +155,8 @@ _oorspronkelijk_list_prompts = mcp.list_prompts
 
 async def _gefilterde_tools():
     tools = await _oorspronkelijk_list_tools()
-    return tools if rechten_aan() else [t for t in tools if t.name not in RECHTEN_TOOLS]
+    verborgen = (set() if rechten_aan() else RECHTEN_TOOLS) | (set() if ontwikkelaar_aan() else ONTWIKKEL_TOOLS)
+    return [t for t in tools if t.name not in verborgen]
 
 
 async def _gefilterde_prompts():
@@ -452,14 +474,15 @@ def _ontwikkelaar(con) -> bool:
     if not r:
         return False
     try:
-        ontwikkelaar.lees_ontwikkelaarssleutel(r[0])
+        ontwikkelaar.lees_ontwikkelaarssleutel(r[0], plugins.ingetrokken_sleutels(con))
         return True
     except ValueError:
         return False
 
 
 # ------------------------------------------------------------------ ontwikkelaarsmodus
-# Deze tools bestaan alleen als de ontwikkelaarsmodus aanstaat (bij het starten van Claude Desktop).
+# Deze tools worden alleen geregistreerd als de ontwikkelaarsmodus aanstaat bij het starten van Claude Desktop.
+# Daarna controleert weigering() de sleutel bij elke aanroep opnieuw.
 # Ze schrijven uitsluitend in <datamap>/plugins-ontwikkel/<id>/, nooit in Collegio zelf.
 def plugin_handleiding() -> str:
     """De handleiding voor het maken van Collegio-plugins: plugin.json, soorten, rechten, privacyregels,

@@ -97,8 +97,7 @@ def _maak_app():
             if not r:
                 return None
             try:
-                ingetrokken = set(plg._WINKEL_CACHE.get("data", {}).get("ingetrokken", []))
-                return ontw.lees_ontwikkelaarssleutel(r[0], ingetrokken)
+                return ontw.lees_ontwikkelaarssleutel(r[0], plg.ingetrokken_sleutels(c))
             except ValueError:
                 return None
         finally:
@@ -667,12 +666,12 @@ def _maak_app():
     @app.post("/api/ontwikkelaar")
     def ontwikkelaar_aan(data: dict):
         token = str(data.get("sleutel") or "").strip()
-        try:
-            g = ontw.lees_ontwikkelaarssleutel(token, set(plg._WINKEL_CACHE.get("data", {}).get("ingetrokken", [])))
-        except ValueError as e:
-            raise HTTPException(400, str(e))
         c = con()
         try:
+            try:
+                g = ontw.lees_ontwikkelaarssleutel(token, plg.ingetrokken_sleutels(c))
+            except ValueError as e:
+                raise HTTPException(400, str(e))
             c.execute("INSERT OR REPLACE INTO meta (sleutel, waarde) VALUES ('ontwikkelaar_sleutel', ?)", (token,))
             c.commit()
         finally:
