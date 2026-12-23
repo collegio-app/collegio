@@ -220,37 +220,19 @@ def cmd_snelkoppeling(a, cfg):
     print("Snelkoppeling 'Collegio' staat op je bureaublad en in het Startmenu.")
 
 
-def cmd_beheer(a, cfg):
-    """Alleen voor de beheerder: sleutelpaar, ontwikkelaarssleutels en de winkelindex ondertekenen."""
-    from . import ontwikkelaar
-    beheermap = cfg.basis / "beheer"
-    if a.actie == "sleutelpaar":
-        publiek = ontwikkelaar.maak_sleutelpaar(beheermap, overschrijf=a.overschrijf)
-        print("Sleutelpaar gemaakt.")
-        print(f"  Geheime sleutel (NOOIT delen, maak een back-up): {beheermap / 'geheime-sleutel.pem'}")
-        print(f"  Openbare sleutel (staat nu in de app): {publiek}")
-    elif a.actie == "goedkeuren":
-        if not a.github or not a.naam:
-            sys.exit('Gebruik: studiehulp beheer goedkeuren --github NAAM --naam "Volledige naam"')
-        print(ontwikkelaar.maak_ontwikkelaarssleutel(beheermap, a.github, a.naam, a.dagen))
-    elif a.actie == "index":
-        pad = Path(a.bestand or "index.json")
-        sig = ontwikkelaar.onderteken_bytes(beheermap, pad.read_bytes())
-        pad.with_name(pad.name + ".sig").write_text(sig + "\n", encoding="utf-8")
-        print(f"Ondertekend: {pad.name}.sig. Zet beide bestanden in de winkel-repo.")
-    elif a.actie == "controleer":
-        from . import plugins
-        p = Path(a.bestand or ".")
-        man, fouten, waarsch = plugins.controleer(p)
-        print(f"{man.get('id', p.name)} {man.get('versie', '')}")
-        for f in fouten:
-            print("  FOUT:", f)
-        for w in waarsch:
-            print("  let op:", w)
-        if not fouten:
-            print("  In orde.")
-        sys.exit(1 if fouten else 0)
-
+def cmd_plugin_controleer(a, cfg):
+    """Controleert een pluginmap (plugin.json en bestanden), zoals de winkel dat ook doet."""
+    from . import plugins
+    p = Path(a.bestand or ".")
+    man, fouten, waarsch = plugins.controleer(p)
+    print(f"{man.get('id', p.name)} {man.get('versie', '')}")
+    for f in fouten:
+        print("  FOUT:", f)
+    for w in waarsch:
+        print("  let op:", w)
+    if not fouten:
+        print("  In orde.")
+    sys.exit(1 if fouten else 0)
 
 def cmd_app(a, cfg):
     from .app import main as app_main
@@ -295,11 +277,9 @@ def main(argv=None):
     sub.add_parser("claude", help="Studiehulp toevoegen aan Claude Desktop").set_defaults(f=cmd_claude)
     sub.add_parser("snelkoppeling", help="Bureaubladpictogram maken (Windows)").set_defaults(f=cmd_snelkoppeling)
     sub.add_parser("app", help="De Collegio-app openen").set_defaults(f=cmd_app)
-    s = sub.add_parser("beheer", help="Beheerder: sleutelpaar | goedkeuren | index | controleer")
-    s.add_argument("actie", choices=["sleutelpaar", "goedkeuren", "index", "controleer"])
-    s.add_argument("--github"); s.add_argument("--naam"); s.add_argument("--dagen", type=int, default=365)
-    s.add_argument("--bestand"); s.add_argument("--overschrijf", action="store_true")
-    s.set_defaults(f=cmd_beheer)
+    s = sub.add_parser("plugin-controleer", help="Een pluginmap controleren voordat je hem publiceert")
+    s.add_argument("bestand", nargs="?", default=".", help="map van de plugin")
+    s.set_defaults(f=cmd_plugin_controleer)
 
     a = p.parse_args(argv)
     cfg = laad_config()

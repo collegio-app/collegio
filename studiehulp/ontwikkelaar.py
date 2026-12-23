@@ -1,23 +1,27 @@
-"""Ondertekening voor ontwikkelaarstoegang en de pluginwinkel.
+"""Controle van ontwikkelaarssleutels en de pluginwinkel.
 
-De beheerder (de maker van Collegio) heeft één sleutelpaar:
-  - de geheime sleutel blijft alleen op zijn eigen computer (<datamap>/beheer/geheime-sleutel.pem);
-  - de openbare sleutel zit in de app (beheer_publiek.txt naast deze code).
-Daarmee ondertekent hij:
+De maker van Collegio heeft één sleutelpaar. De geheime sleutel staat alleen op zijn eigen computer, samen met
+het beheergereedschap; geen van beide zit in de app of in de openbare code. In de app zit alleen de openbare
+sleutel, als vaste waarde hieronder. Daarmee controleert Collegio:
   - ontwikkelaarssleutels (persoonlijk: GitHub-naam + naam + datum), die de ontwikkelaarsmodus openen;
-  - de winkelindex (index.json), zodat de app weet dat de lijst en het label 'Geverifieerd' echt van hem komen.
+  - de winkelindex (index.json), zodat de app weet dat de lijst en het label 'Geverifieerd' echt van de maker komen.
 
-Eerlijk: op iemands eigen computer is geen slot waterdicht. De sleutel regelt wie als bekende maker geldt en
-wie publiceert; de echte bescherming is dat alleen nagelezen code het label Geverifieerd krijgt.
+De app kan zelf niets ondertekenen en leest de vertrouwde sleutel uit geen enkel bestand: een andere sleutel
+vertrouwen kan alleen met een nieuwe versie van Collegio. Een los bestand beheer_publiek.txt uit een oudere
+versie wordt genegeerd.
+
+Eerlijk: op iemands eigen computer is geen slot waterdicht; wie de code zelf aanpast, kan alles. De sleutel
+regelt wie als bekende maker geldt en wie publiceert; de echte bescherming is dat alleen nagelezen code het
+label Geverifieerd krijgt.
 """
 from __future__ import annotations
 
 import base64
 import json
 import time
-from pathlib import Path
 
-PUBLIEK_PAD = Path(__file__).with_name("beheer_publiek.txt")
+# De openbare sleutel van de maker (Ed25519). Alleen een nieuwe release mag deze waarde veranderen.
+VERTROUWDE_SLEUTEL = "7RrIJYfVTGLLp5Y8af-3wWeCEXq7Qa-sYqukZQk1ptQ"
 
 
 def _b64(b: bytes) -> str:
@@ -37,54 +41,13 @@ def beschikbaar() -> bool:
 
 
 def publieke_sleutel() -> str | None:
-    try:
-        t = PUBLIEK_PAD.read_text(encoding="utf-8").strip()
-        return t or None
-    except OSError:
-        return None
+    return VERTROUWDE_SLEUTEL or None
 
 
 def ingericht() -> bool:
     return beschikbaar() and publieke_sleutel() is not None
 
 
-# ------------------------------------------------------------------ beheerder
-def maak_sleutelpaar(beheermap: Path, overschrijf: bool = False) -> str:
-    """Maakt het beheerderssleutelpaar. Geeft de openbare sleutel terug en zet die in de app."""
-    from cryptography.hazmat.primitives import serialization
-    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-    beheermap.mkdir(parents=True, exist_ok=True)
-    pad = beheermap / "geheime-sleutel.pem"
-    if pad.exists() and not overschrijf:
-        raise ValueError(f"Er is al een sleutel ({pad}). Een nieuwe maakt alle uitgegeven sleutels ongeldig.")
-    geheim = Ed25519PrivateKey.generate()
-    pad.write_bytes(geheim.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
-                                         serialization.NoEncryption()))
-    publiek = _b64(geheim.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw))
-    PUBLIEK_PAD.write_text(publiek + "\n", encoding="utf-8")
-    return publiek
-
-
-def _geheim(beheermap: Path):
-    from cryptography.hazmat.primitives import serialization
-    pad = beheermap / "geheime-sleutel.pem"
-    if not pad.exists():
-        raise ValueError("Geen beheerderssleutel op deze computer. Maak die eerst met: studiehulp beheer sleutelpaar")
-    return serialization.load_pem_private_key(pad.read_bytes(), password=None)
-
-
-def onderteken_bytes(beheermap: Path, data: bytes) -> str:
-    return _b64(_geheim(beheermap).sign(data))
-
-
-def maak_ontwikkelaarssleutel(beheermap: Path, github: str, naam: str, dagen: int = 365) -> str:
-    gegevens = {"github": github.strip().lstrip("@"), "naam": naam.strip(), "uitgegeven": time.strftime("%Y-%m-%d"),
-                "geldig_tot": time.strftime("%Y-%m-%d", time.localtime(time.time() + dagen * 86400)), "v": 1}
-    inhoud = json.dumps(gegevens, ensure_ascii=False, separators=(",", ":")).encode()
-    return "COLLEGIO-DEV." + _b64(inhoud) + "." + onderteken_bytes(beheermap, inhoud)
-
-
-# ------------------------------------------------------------------ controle (in elke app)
 def controleer_bytes(data: bytes, handtekening: str) -> bool:
     sleutel = publieke_sleutel()
     if not sleutel or not beschikbaar():
