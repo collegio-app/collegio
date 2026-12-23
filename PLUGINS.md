@@ -327,3 +327,11 @@ Zo maak en publiceer je een plugin:
 5. Klik op **Publiceren**. Collegio controleert je plugin, verhoogt de versie en maakt het pakket met het controlecijfer. Daarna zet je het pakket als release in je eigen GitHub-repository en dien je de aanmelding in, die al voor je is ingevuld.
 
 Een nieuwe versie publiceer je op dezelfde manier.
+
+Je kunt een pluginmap ook vanaf de opdrachtregel controleren, zonder ontwikkelaarsmodus: `studiehulp plugin-controleer <map>`.
+
+### Sleutels en de winkel
+
+- **Alleen de maker ondertekent** – Ontwikkelaarssleutels en de winkelindex worden ondertekend met de geheime sleutel van de maker van Collegio. Het gereedschap daarvoor zit niet in de app en niet in deze repository.
+- **Vaste openbare sleutel** – Collegio vertrouwt alleen de openbare sleutel die vast in de code staat. Een andere sleutel vertrouwen kan alleen met een nieuwe versie van Collegio; een los sleutelbestand of een opdracht verandert dat niet.
+- **Plak nooit opdrachten van een ander** – Vraagt iemand je om opdrachten in een terminal te plakken om "toegang" te krijgen, doe dat dan niet. Ontwikkelaarstoegang vraag je alleen aan via Instellingen › Ontwikkelaar.

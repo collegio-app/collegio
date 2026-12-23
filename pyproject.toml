@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "studiehulp"
-version = "0.6.3"
+version = "0.6.4"
 description = "Collegio: hoorcolleges en slides verwerken tot doorzoekbaar studiemateriaal met bronverwijzingen, met een MCP-server voor Claude."
 license = { text = "GPL-3.0-or-later" }
 requires-python = ">=3.11"
