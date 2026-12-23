@@ -232,6 +232,7 @@ De onderdelen:
 - **taal** – De instelling die bepaalt welke taal de student ziet. Deze instelling is verplicht. Kiest de student `nl`, dan blijft alles Nederlands.
 - **terugval** – Optioneel: de taal voor teksten die in de gekozen taal nog ontbreken. Zonder terugval blijft zo'n tekst Nederlands.
 - **richting** – `rtl` voor talen die van rechts naar links lopen, zoals Arabisch. De hele app draait dan mee.
+- **samenvatting** – Optioneel: de taal waarin Claude nieuwe samenvattingen, oefenvragen en uitleg schrijft. Met `app` (de standaard) is dat de taal van de app; met een taalcode kies je een andere. Vaktermen die op het tentamen in het Nederlands terugkomen, blijven Nederlands met een vertaling erbij.
 
 Eigen inhoud wordt nooit vertaald: samenvattingen, transcripten, notities en alles wat de student typt, blijven zoals ze zijn. Een taalbestand mag hooguit 2 MB zijn.
 
